@@ -230,4 +230,33 @@ describe("<AiTutorChat />", () => {
     expect(screen.getByText("python")).toBeInTheDocument();
     expect(screen.getByText(/def acquire/)).toBeInTheDocument();
   });
+
+  it("renders GFM markdown tables with custom dark theme and converts <br> tags without literal text", async () => {
+    vi.mocked(aiTutorApi.chat).mockResolvedValueOnce({
+      reply:
+        "| Step | Action | Outcome |\n|---|---|---|\n| 1 | Lock resource | Acquired |\n| 2 | Wait for second lock<br/>Check timeout | Blocked |",
+      providerUsed: "GROQ",
+    });
+
+    render(
+      <AiTutorChat
+        contextType="CS_TOPIC"
+        contextId="os-deadlock"
+        contextTitle="Deadlock"
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Explain simpler" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("table")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Step")).toBeInTheDocument();
+    expect(screen.getByText("Action")).toBeInTheDocument();
+    expect(screen.getByText("Outcome")).toBeInTheDocument();
+    expect(screen.getByText("Lock resource")).toBeInTheDocument();
+    expect(screen.getByText(/Wait for second lock/)).toBeInTheDocument();
+    expect(screen.queryByText(/<br\s*\/?>/i)).not.toBeInTheDocument();
+  });
 });

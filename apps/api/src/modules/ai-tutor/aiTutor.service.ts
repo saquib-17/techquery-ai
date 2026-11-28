@@ -121,6 +121,7 @@ export class AiTutorService {
       "   - If including code, use standard markdown code blocks with the language tag (e.g. ```java or ```sql).",
       "   - Keep paragraphs focused, readable, and zero-jargon.",
       "   - Stay strictly scoped to this topic/context: if the user asks something completely unrelated, politely decline and guide them back.",
+      "   - Never use raw HTML tags like <br> inside Markdown tables, and never wrap Markdown tables inside ```text code blocks—output standard GFM Markdown tables directly.",
       buildContextGuidance(input.contextType),
     ]
       .filter(Boolean)

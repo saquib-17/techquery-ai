@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { AiTutorContextType, AiTutorMessage } from "@techquery/shared";
 import { Bot, Check, Copy, Send, Sparkles, Trash2 } from "lucide-react";
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { aiTutorApi } from "./aiTutorApi";
 
 export interface AiTutorChatProps {
@@ -85,36 +87,10 @@ function writeStoredMessages(storageKey: string, messages: AiTutorMessage[]): vo
   }
 }
 
-function renderInline(text: string): React.ReactNode {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|(?<!\*)\*[^*]+\*(?!\*))/g);
-
-  return parts.map((part, i) => {
-    if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
-      return (
-        <code
-          key={i}
-          className="rounded border border-[#242429] bg-[#0F0F11] px-1.5 py-0.5 font-mono text-[11px] text-[#10B981]"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
-      return (
-        <strong key={i} className="font-semibold text-white">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith("*") && part.endsWith("*") && part.length >= 2) {
-      return (
-        <em key={i} className="italic text-zinc-300">
-          {part.slice(1, -1)}
-        </em>
-      );
-    }
-    return part;
-  });
+export function cleanAssistantContent(content: string): string {
+  return content
+    .replace(/\|\s*<br\s*\/?>\s*\|/gi, "|\n|")
+    .replace(/<br\s*\/?>/gi, " ");
 }
 
 function CodeSnippetBlock({
@@ -163,183 +139,134 @@ function CodeSnippetBlock({
   );
 }
 
-function renderTextBlock(textBlock: string, blockKey: number | string) {
-  const lines = textBlock.split("\n");
-  const nodes: React.ReactNode[] = [];
-  let currentList: { type: "ul" | "ol"; items: string[] } | null = null;
+const markdownComponents: Components = {
+  pre: ({ children }) => <>{children}</>,
+  code: ({ className, children, ...props }) => {
+    const match = /language-(\w+)/.exec(className || "");
+    const codeString = String(children).replace(/\n$/, "");
+    const isBlock = Boolean(match) || codeString.includes("\n");
 
-  const flushList = () => {
-    if (!currentList) return;
-    if (currentList.type === "ul") {
-      nodes.push(
-        <ul key={`ul-${nodes.length}`} className="my-1.5 space-y-1.5 pl-1">
-          {currentList.items.map((item, idx) => (
-            <li
-              key={idx}
-              className="flex items-start gap-2 text-xs text-[#E4E4E7] leading-relaxed"
-            >
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
-              <span className="flex-1">{renderInline(item)}</span>
-            </li>
-          ))}
-        </ul>
-      );
-    } else {
-      nodes.push(
-        <ol key={`ol-${nodes.length}`} className="my-1.5 space-y-1.5 pl-1">
-          {currentList.items.map((item, idx) => (
-            <li
-              key={idx}
-              className="flex items-start gap-2 text-xs text-[#E4E4E7] leading-relaxed"
-            >
-              <span className="shrink-0 font-mono text-[11px] font-semibold text-[#10B981]">
-                {idx + 1}.
-              </span>
-              <span className="flex-1">{renderInline(item)}</span>
-            </li>
-          ))}
-        </ol>
-      );
-    }
-    currentList = null;
-  };
-
-  for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i]!;
-    const line = rawLine.trim();
-
-    if (!line) {
-      flushList();
-      continue;
-    }
-
-    // Headings
-    if (line.startsWith("#### ")) {
-      flushList();
-      nodes.push(
-        <h6
-          key={`h4-${i}`}
-          className="mt-2.5 mb-1 text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
-        >
-          {renderInline(line.slice(5))}
-        </h6>
-      );
-      continue;
-    }
-    if (line.startsWith("### ")) {
-      flushList();
-      nodes.push(
-        <h5
-          key={`h3-${i}`}
-          className="mt-3 mb-1 text-xs font-bold uppercase tracking-wider text-[#10B981]"
-        >
-          {renderInline(line.slice(4))}
-        </h5>
-      );
-      continue;
-    }
-    if (line.startsWith("## ")) {
-      flushList();
-      nodes.push(
-        <h4
-          key={`h2-${i}`}
-          className="mt-3 mb-1.5 text-sm font-bold text-white tracking-wide"
-        >
-          {renderInline(line.slice(3))}
-        </h4>
-      );
-      continue;
-    }
-    if (line.startsWith("# ")) {
-      flushList();
-      nodes.push(
-        <h3
-          key={`h1-${i}`}
-          className="mt-3.5 mb-1.5 text-base font-bold text-white tracking-wide"
-        >
-          {renderInline(line.slice(2))}
-        </h3>
-      );
-      continue;
-    }
-
-    // Divider
-    if (line === "---" || line === "***") {
-      flushList();
-      nodes.push(<hr key={`hr-${i}`} className="my-2 border-[#242429]" />);
-      continue;
-    }
-
-    // Unordered lists: '* ' or '- '
-    if (line.startsWith("* ") || line.startsWith("- ")) {
-      const itemText = line.slice(2).trim();
-      if (!currentList || currentList.type !== "ul") {
-        flushList();
-        currentList = { type: "ul", items: [itemText] };
-      } else {
-        currentList.items.push(itemText);
-      }
-      continue;
-    }
-
-    // Ordered lists: '1. ', '2. ', etc.
-    const numMatch = line.match(/^(\d+)\.\s+(.*)$/);
-    if (numMatch) {
-      const itemText = numMatch[2]!.trim();
-      if (!currentList || currentList.type !== "ol") {
-        flushList();
-        currentList = { type: "ol", items: [itemText] };
-      } else {
-        currentList.items.push(itemText);
-      }
-      continue;
-    }
-
-    // Regular paragraph line
-    flushList();
-    nodes.push(
-      <p
-        key={`p-${i}`}
-        className="my-1 text-xs leading-relaxed text-[#E4E4E7]"
-      >
-        {renderInline(rawLine)}
-      </p>
-    );
-  }
-
-  flushList();
-
-  return (
-    <div key={blockKey} className="space-y-1">
-      {nodes}
-    </div>
-  );
-}
-
-function renderMessageContent(content: string) {
-  const parts = content.split(/(```[\s\S]*?```)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("```") && part.endsWith("```")) {
-      const inner = part.slice(3, -3);
-      const firstNewline = inner.indexOf("\n");
-      const language =
-        firstNewline !== -1 ? inner.slice(0, firstNewline).trim() : "";
-      const codeBody =
-        firstNewline !== -1 ? inner.slice(firstNewline + 1) : inner;
-
+    if (!isBlock) {
       return (
-        <CodeSnippetBlock
-          key={idx}
-          language={language}
-          code={codeBody}
-        />
+        <code
+          className="rounded border border-[#242429] bg-[#0F0F11] px-1.5 py-0.5 font-mono text-[11px] text-[#10B981]"
+          {...props}
+        >
+          {children}
+        </code>
       );
     }
 
-    if (!part.trim()) return null;
+    const language = match ? match[1]! : "";
+    return <CodeSnippetBlock code={codeString} language={language} />;
+  },
+  table: ({ children, ...props }) => (
+    <div className="my-2.5 w-full overflow-x-auto rounded-lg border border-[#242429]">
+      <table className="w-full border-collapse text-left text-xs" {...props}>
+        {children}
+      </table>
+    </div>
+  ),
+  thead: ({ children, ...props }) => (
+    <thead
+      className="border-b border-[#242429] bg-[#151518] text-[#10B981] font-semibold"
+      {...props}
+    >
+      {children}
+    </thead>
+  ),
+  tbody: ({ children, ...props }) => (
+    <tbody className="divide-y divide-[#242429]/60" {...props}>
+      {children}
+    </tbody>
+  ),
+  th: ({ children, ...props }) => (
+    <th
+      className="border-r border-[#242429] px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#10B981] last:border-r-0"
+      {...props}
+    >
+      {children}
+    </th>
+  ),
+  tr: ({ children, ...props }) => (
+    <tr
+      className="border-b border-[#242429]/60 last:border-b-0 hover:bg-[#151518]/50 transition-colors"
+      {...props}
+    >
+      {children}
+    </tr>
+  ),
+  td: ({ children, ...props }) => (
+    <td
+      className="border-r border-[#242429]/60 px-3 py-2 text-xs text-[#E4E4E7] align-top last:border-r-0"
+      {...props}
+    >
+      {children}
+    </td>
+  ),
+  p: ({ children }) => (
+    <p className="my-1 text-xs leading-relaxed text-[#E4E4E7]">{children}</p>
+  ),
+  h1: ({ children }) => (
+    <h3 className="mt-3.5 mb-1.5 text-base font-bold text-white tracking-wide">
+      {children}
+    </h3>
+  ),
+  h2: ({ children }) => (
+    <h4 className="mt-3 mb-1.5 text-sm font-bold text-white tracking-wide">
+      {children}
+    </h4>
+  ),
+  h3: ({ children }) => (
+    <h5 className="mt-3 mb-1 text-xs font-bold uppercase tracking-wider text-[#10B981]">
+      {children}
+    </h5>
+  ),
+  h4: ({ children }) => (
+    <h6 className="mt-2.5 mb-1 text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+      {children}
+    </h6>
+  ),
+  ul: ({ children }) => (
+    <ul className="my-1.5 list-disc list-inside space-y-1.5 pl-1 text-xs text-[#E4E4E7] marker:text-[#10B981]">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="my-1.5 list-decimal list-inside space-y-1.5 pl-1 text-xs text-[#E4E4E7] marker:text-[#10B981]">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => (
+    <li className="text-xs text-[#E4E4E7] leading-relaxed">{children}</li>
+  ),
+  strong: ({ children }) => (
+    <strong className="font-semibold text-white">{children}</strong>
+  ),
+  em: ({ children }) => (
+    <em className="italic text-zinc-300">{children}</em>
+  ),
+  hr: () => <hr className="my-2 border-[#242429]" />,
+  a: ({ children, href, ...props }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-[#10B981] underline underline-offset-2 hover:text-[#34D399]"
+      {...props}
+    >
+      {children}
+    </a>
+  ),
+};
 
-    return renderTextBlock(part, idx);
-  });
+function renderMessageContent(content: string, isAssistant: boolean) {
+  const processed = isAssistant ? cleanAssistantContent(content) : content;
+  return (
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+      {processed}
+    </ReactMarkdown>
+  );
 }
 
 export function AiTutorChat({
@@ -494,7 +421,7 @@ export function AiTutorChat({
                       AI Mentor
                     </div>
                   ) : null}
-                  {renderMessageContent(msg.content)}
+                  {renderMessageContent(msg.content, !isUser)}
                 </div>
               </div>
             );
