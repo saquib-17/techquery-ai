@@ -24,7 +24,7 @@ describe("V2.9 LandingPage & Auth Routing", () => {
     vi.mocked(authApi.refreshApi).mockRejectedValue(new Error("No active session"));
   });
 
-  it("renders the redesigned public landing page with ATS positioning, spotlight, and CTAs when logged out", async () => {
+  it("renders the 360° fresher placement landing page with 4 compact sections and CTAs when logged out", async () => {
     render(
       <ToastProvider>
         <AuthProvider>
@@ -40,24 +40,24 @@ describe("V2.9 LandingPage & Auth Routing", () => {
       </ToastProvider>
     );
 
-    // Headline and subheadline
+    // 360° Headline and Subheadline
     await waitFor(() => {
       expect(
         screen.getByRole("heading", {
-          name: /From ATS Resume Match to Offer Letter/i,
+          name: /Everything You Need to Crack Your First Tech Offer/i,
         })
       ).toBeInTheDocument();
     });
 
-    // Pill badge
-    expect(screen.getByText("End-to-End Career & Interview Engineering Studio")).toBeInTheDocument();
+    // 360° Fresher Pill Badge
+    expect(
+      screen.getByText("360° All-Rounder Placement Workbench for Freshers")
+    ).toBeInTheDocument();
 
     // Brand and Navigation links
     expect(screen.getAllByText("TechQuery AI")[0]).toBeInTheDocument();
-    expect(screen.getAllByText("Platform Modules")[0]).toBeInTheDocument();
-    expect(screen.getAllByText("ATS & Roadmap")[0]).toBeInTheDocument();
-    expect(screen.getAllByText("AI Mentor")[0]).toBeInTheDocument();
-    expect(screen.getAllByText("How It Works")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("Workbench Tour")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("All 6 Modules")[0]).toBeInTheDocument();
 
     // Primary & Secondary CTAs
     const startPrepLinks = screen.getAllByRole("link", {
@@ -70,27 +70,36 @@ describe("V2.9 LandingPage & Auth Routing", () => {
     expect(signInLinks.length).toBeGreaterThanOrEqual(2);
     expect(signInLinks[0]).toHaveAttribute("href", "/login");
 
-    // Key metrics strip
-    expect(screen.getByText("520+")).toBeInTheDocument();
-    expect(screen.getByText("Curated DSA Master Problems")).toBeInTheDocument();
+    // Compact inline metric pills
+    expect(screen.getByText("520")).toBeInTheDocument();
     expect(screen.getByText("102")).toBeInTheDocument();
-    expect(screen.getByText("Runnable Coding Arenas")).toBeInTheDocument();
     expect(screen.getByText("210")).toBeInTheDocument();
-    expect(screen.getByText("A-to-Z CS & HR Topics")).toBeInTheDocument();
-    expect(screen.getByText("24/7")).toBeInTheDocument();
+    expect(screen.getByText("ATS Match & AI Roadmaps")).toBeInTheDocument();
 
-    // Dedicated Spotlight section
-    expect(screen.getByText("Know Exactly What's Missing Before You Apply")).toBeInTheDocument();
-    expect(screen.getByText("Raw Unaudited Resume")).toBeInTheDocument();
-    expect(screen.getByText("TechQuery Optimized Profile")).toBeInTheDocument();
-
-    // Core module titles in Bento
-    expect(screen.getAllByText("Deterministic ATS Resume & JD Matcher")[0]).toBeInTheDocument();
-    expect(screen.getAllByText("Personalized AI Study Roadmaps")[0]).toBeInTheDocument();
+    // Section 2: 6-Card 360° Placement Toolkit Grid
     expect(screen.getByText("Master DSA Sheet (520 Problems)")).toBeInTheDocument();
-    expect(screen.getByText("Coding Arena & Timed OAs")).toBeInTheDocument();
-    expect(screen.getByText("A-to-Z CS & HR Prep Studio")).toBeInTheDocument();
-    expect(screen.getByText("Context-Locked Global AI Mentor")).toBeInTheDocument();
+    expect(
+      screen.getByText("Runnable Coding Arena & Timed OAs (102 Problems)")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("A-to-Z CS, System Design & HR Studio (210 Topics)")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("ATS Resume Score & JD Skill-Gap Matcher")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Adaptive AI Study Roadmaps & Streaks")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Context-Locked 1-on-1 AI Mentor")
+    ).toBeInTheDocument();
+
+    // Section 3: Compact Final CTA Banner
+    expect(
+      screen.getByRole("heading", {
+        name: /Start Your 360° Placement Prep Today/i,
+      })
+    ).toBeInTheDocument();
   });
 
   it("supports interactive tab switching across all 5 live workbench tabs with state updates", async () => {
@@ -106,38 +115,20 @@ describe("V2.9 LandingPage & Auth Routing", () => {
       </ToastProvider>
     );
 
-    // 1. Default Tab: ATS & JD Skill Match
+    // 1. Default Tab: DSA & Coding IDE
     await waitFor(() => {
-      expect(screen.getByText(/✓ 88% Match Score \(HIGH\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Problem #01: Two Sum/i)).toBeInTheDocument();
     });
-    expect(screen.getByText("+ Add System Design Caching & Redis")).toBeInTheDocument();
-    expect(screen.getAllByText(/Must-Have \(50%\)/i)[0]).toBeInTheDocument();
-
-    // 2. Switch to AI Study Roadmap Tab
-    const roadmapTab = screen.getByRole("button", { name: /AI Study Roadmap/i });
-    fireEvent.click(roadmapTab);
-    expect(screen.getAllByText(/14-Day Streak/i)[0]).toBeInTheDocument();
-    expect(screen.getByText(/Interactive Checklist Progress/i)).toBeInTheDocument();
-    expect(screen.getByText(/Week 1: Master Two Pointers/i)).toBeInTheDocument();
-
-    // Toggle interactive checkbox in Roadmap
-    const task4 = screen.getByText(/Solve 3 Timed Medium Problems/i);
-    fireEvent.click(task4);
-    // Verified checkbox clicked without error
-
-    // 3. Switch to Coding Arena Tab & test multi-language switcher
-    const codingTab = screen.getByRole("button", { name: /Coding Arena/i });
-    fireEvent.click(codingTab);
     expect(screen.getAllByText(/20\/20 Test Cases Passed/i)[0]).toBeInTheDocument();
     expect(screen.getByText(/class Solution {/i)).toBeInTheDocument();
 
-    // Click Python button
+    // Test multi-language switcher in Coding IDE
     const pythonBtn = screen.getByRole("button", { name: "Python" });
     fireEvent.click(pythonBtn);
     expect(screen.getByText(/def twoSum/i)).toBeInTheDocument();
 
-    // 4. Switch to A-to-Z CS & HR Studio Tab & test subject selector
-    const csTab = screen.getByRole("button", { name: /A-to-Z CS & HR Studio/i });
+    // 2. Switch to CS & HR Studio Tab
+    const csTab = screen.getByRole("button", { name: /CS & HR Studio/i });
     fireEvent.click(csTab);
     expect(screen.getByText(/Topic #04: Process vs Thread/i)).toBeInTheDocument();
 
@@ -146,8 +137,26 @@ describe("V2.9 LandingPage & Auth Routing", () => {
     fireEvent.click(sdBtn);
     expect(screen.getByText(/Topic #03: Scalable Caching/i)).toBeInTheDocument();
 
-    // 5. Switch to Context-Locked AI Mentor Tab & test doubt chip switcher
-    const mentorTab = screen.getByRole("button", { name: /Context-Locked AI Mentor/i });
+    // 3. Switch to ATS & JD Match Tab
+    const atsTab = screen.getByRole("button", { name: /ATS & JD Match/i });
+    fireEvent.click(atsTab);
+    expect(screen.getByText(/✓ 88% Match Score \(HIGH\)/i)).toBeInTheDocument();
+    expect(screen.getByText("+ Add System Design Caching & Redis")).toBeInTheDocument();
+    expect(screen.getAllByText(/Must-Have \(50%\)/i)[0]).toBeInTheDocument();
+
+    // 4. Switch to AI Roadmap Tab
+    const roadmapTab = screen.getByRole("button", { name: /AI Roadmap/i });
+    fireEvent.click(roadmapTab);
+    expect(screen.getAllByText(/14-Day Streak/i)[0]).toBeInTheDocument();
+    expect(screen.getByText(/Interactive Checklist Progress/i)).toBeInTheDocument();
+    expect(screen.getByText(/Week 1: Master Two Pointers/i)).toBeInTheDocument();
+
+    // Toggle interactive checkbox in Roadmap
+    const task4 = screen.getByText(/Solve 3 Timed Medium Problems/i);
+    fireEvent.click(task4);
+
+    // 5. Switch to AI Mentor Tab
+    const mentorTab = screen.getByRole("button", { name: /^AI Mentor$/i });
     fireEvent.click(mentorTab);
     expect(screen.getByText(/AI Mentor • Context: OS • Coffman Conditions/i)).toBeInTheDocument();
     expect(screen.getByText(/The Single-Lane Bridge/i)).toBeInTheDocument();
@@ -157,10 +166,10 @@ describe("V2.9 LandingPage & Auth Routing", () => {
     fireEvent.click(bsChip);
     expect(screen.getByText(/Classic Bug: Integer Overflow & Midpoint Update/i)).toBeInTheDocument();
 
-    // 6. Switch back to ATS & JD Skill Match
-    const atsTab = screen.getByRole("button", { name: /ATS & JD Skill Match/i });
-    fireEvent.click(atsTab);
-    expect(screen.getByText(/✓ 88% Match Score \(HIGH\)/i)).toBeInTheDocument();
+    // 6. Switch back to DSA & Coding IDE Tab
+    const codingTab = screen.getByRole("button", { name: /DSA & Coding IDE/i });
+    fireEvent.click(codingTab);
+    expect(screen.getByText(/Problem #01: Two Sum/i)).toBeInTheDocument();
   });
 
   it("automatically redirects authenticated users from / to /dashboard", async () => {
@@ -197,7 +206,7 @@ describe("V2.9 LandingPage & Auth Routing", () => {
       expect(screen.getByTestId("dashboard-screen")).toBeInTheDocument();
     });
     expect(
-      screen.queryByText(/End-to-End Career & Interview Engineering Studio/i)
+      screen.queryByText(/360° All-Rounder Placement Workbench for Freshers/i)
     ).not.toBeInTheDocument();
   });
 

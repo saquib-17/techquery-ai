@@ -14,11 +14,10 @@ import {
   Copy,
   Check,
   Flame,
-  AlertTriangle,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/auth.context";
 
-type PreviewTab = "ats" | "roadmap" | "coding" | "cs" | "mentor";
+type PreviewTab = "coding" | "cs" | "ats" | "roadmap" | "mentor";
 type CodeLanguage = "Java" | "Python" | "C++" | "JavaScript";
 
 const CODE_SNIPPETS: Record<CodeLanguage, string> = {
@@ -163,7 +162,7 @@ const CS_TOPICS: Record<
 
 export function LandingPage() {
   const { isAuthenticated, isInitializing } = useAuth();
-  const [activeTab, setActiveTab] = React.useState<PreviewTab>("ats");
+  const [activeTab, setActiveTab] = React.useState<PreviewTab>("coding");
   const [selectedLanguage, setSelectedLanguage] = React.useState<CodeLanguage>("Java");
   const [activeMentorChip, setActiveMentorChip] = React.useState<string>("deadlock");
   const [selectedCsSubject, setSelectedCsSubject] = React.useState<string>("OS");
@@ -198,7 +197,7 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#0F0F11] text-[#E4E4E7] font-sans selection:bg-[#10B981]/20 selection:text-[#10B981] relative">
-      {/* Subtle Background Radial Mesh & Grid */}
+      {/* Subtle Background Radial Mesh & Engineering Grid */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-15%,rgba(16,185,129,0.12),rgba(15,15,17,0))] pointer-events-none" />
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#2424290a_1px,transparent_1px),linear-gradient(to_bottom,#2424290a_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] pointer-events-none" />
 
@@ -228,7 +227,7 @@ export function LandingPage() {
                 TechQuery AI
               </span>
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#71717A]">
-                Engineering Studio
+                Placement Studio
               </span>
             </div>
           </Link>
@@ -236,28 +235,16 @@ export function LandingPage() {
           {/* Desktop Center Links */}
           <nav className="hidden md:flex items-center gap-6">
             <a
-              href="#platform-modules"
+              href="#workbench"
               className="text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors"
             >
-              Platform Modules
+              Workbench Tour
             </a>
             <a
-              href="#resume-and-roadmap"
+              href="#modules"
               className="text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors"
             >
-              ATS &amp; Roadmap
-            </a>
-            <a
-              href="#ai-mentor"
-              className="text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors"
-            >
-              AI Mentor
-            </a>
-            <a
-              href="#how-it-works"
-              className="text-xs font-medium text-[#A1A1AA] hover:text-white transition-colors"
-            >
-              How It Works
+              All 6 Modules
             </a>
           </nav>
 
@@ -280,27 +267,27 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* 2. Atmospheric Hero Section */}
-      <section className="relative overflow-hidden pt-12 pb-16 sm:pt-20 sm:pb-24 border-b border-[#242429]/60">
+      {/* SECTION 1: 360° Fresher Hero & Interactive 5-Tab Live Workbench Preview */}
+      <section id="workbench" className="relative overflow-hidden pt-12 pb-16 sm:pt-20 sm:pb-24 border-b border-[#242429]/60">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="flex flex-col items-center text-center">
-            {/* Pill Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#242429] bg-[#151518] text-[#10B981] text-xs font-mono mb-6 shadow-xs">
+            {/* 360° All-Rounder Fresher Placement Badge */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#242429] bg-[#151518] text-[#10B981] text-xs font-mono mb-6 shadow-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
-              <span>End-to-End Career &amp; Interview Engineering Studio</span>
+              <span>360° All-Rounder Placement Workbench for Freshers</span>
             </div>
 
             {/* Main Headline */}
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl leading-[1.12]">
-              From ATS Resume Match to Offer Letter—
-              <span className="text-[#10B981]">Every Step Engineered</span>.
+              Everything You Need to Crack Your First Tech Offer—
+              <span className="text-[#10B981]">In One Studio</span>.
             </h1>
 
             {/* Subheadline */}
             <p className="mt-5 text-sm sm:text-base lg:text-lg text-[#A1A1AA] max-w-3xl leading-relaxed">
-              Audit your resume against real job descriptions with weighted skill-gap math, generate
-              adaptive day-by-day study roadmaps, practice 520 DSA &amp; 102 runnable coding problems,
-              master 210 CS/HR topics, and resolve doubts with a context-locked 1-on-1 AI Mentor.
+              Practice 520 curated DSA problems, run code in a 102-problem IDE &amp; timed OAs, learn 210
+              beginner-to-interview CS &amp; HR topics, audit your resume against JDs, follow adaptive AI roadmaps,
+              and clear doubts with a 1-on-1 AI Mentor.
             </p>
 
             {/* CTA Buttons */}
@@ -320,29 +307,31 @@ export function LandingPage() {
               </Link>
             </div>
 
-            {/* Live Trust Indicators */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-[#71717A]">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
-                Deterministic 50/20/20/10 ATS Scoring
+            {/* Compact Inline Metric Pills */}
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5 text-xs font-mono text-[#D4D4D8]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#242429] bg-[#151518]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                <strong className="text-white">520</strong> DSA Problems
               </span>
-              <span className="hidden sm:inline">•</span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
-                Zero-Cost Local Dev Ready
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#242429] bg-[#151518]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                <strong className="text-white">102</strong> Runnable IDE Problems
               </span>
-              <span className="hidden sm:inline">•</span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
-                Multi-Model Groq Waterfall
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#242429] bg-[#151518]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                <strong className="text-white">210</strong> CS &amp; HR Topics
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#242429] bg-[#151518]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+                ATS Match &amp; AI Roadmaps
               </span>
             </div>
           </div>
 
-          {/* Interactive 5-Tab Live Workbench Mockup */}
-          <div className="mt-14 max-w-5xl mx-auto rounded-2xl border border-[#242429] bg-[#151518] shadow-2xl overflow-hidden">
-            {/* Window Top Bar & Tab Buttons */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-[#242429] bg-[#121215] px-4 py-2.5 gap-3">
+          {/* Interactive 5-Tab Live Workbench Mockup with 2-Row Non-Clipping Header */}
+          <div className="mt-12 max-w-5xl mx-auto rounded-2xl border border-[#242429] bg-[#151518] shadow-2xl overflow-hidden">
+            {/* ROW 1: Window Traffic Lights & Address Bar */}
+            <div className="flex items-center justify-between border-b border-[#242429] bg-[#121215] px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1.5">
                   <div className="h-2.5 w-2.5 rounded-full bg-[#EF4444]/80" />
@@ -353,399 +342,153 @@ export function LandingPage() {
                   workbench.techquery.ai
                 </span>
               </div>
-
-              {/* 5 Tabs: ATS Match (Default), AI Roadmap, Coding Arena, CS/HR Studio, AI Mentor */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("ats")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono transition-colors shrink-0 ${
-                    activeTab === "ats"
-                      ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46]"
-                      : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
-                  }`}
-                >
-                  <FileCheck2 className="h-3.5 w-3.5" />
-                  ATS &amp; JD Skill Match
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("roadmap")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono transition-colors shrink-0 ${
-                    activeTab === "roadmap"
-                      ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46]"
-                      : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
-                  }`}
-                >
-                  <Calendar className="h-3.5 w-3.5" />
-                  AI Study Roadmap
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("coding")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono transition-colors shrink-0 ${
-                    activeTab === "coding"
-                      ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46]"
-                      : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
-                  }`}
-                >
-                  <Code2 className="h-3.5 w-3.5" />
-                  Coding Arena (20/20)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("cs")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono transition-colors shrink-0 ${
-                    activeTab === "cs"
-                      ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46]"
-                      : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
-                  }`}
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  A-to-Z CS &amp; HR Studio
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("mentor")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono transition-colors shrink-0 ${
-                    activeTab === "mentor"
-                      ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46]"
-                      : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
-                  }`}
-                >
-                  <Bot className="h-3.5 w-3.5" />
-                  Context-Locked AI Mentor
-                </button>
+              <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-[#10B981]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                <span>Live Interactive Demo</span>
               </div>
             </div>
 
-            {/* TAB 1: ATS & JD Skill Match (DEFAULT ACTIVE TAB) */}
-            {activeTab === "ats" && (
-              <div className="p-4 sm:p-6 bg-[#0F0F11] space-y-5">
-                {/* Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242429] pb-4">
-                  <div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#10B981] font-bold block">
-                      Target Role Deconstructed
-                    </span>
-                    <h3 className="text-sm sm:text-base font-bold text-white">
-                      Senior Backend Engineer (Distributed Systems) • Acme Cloud
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[#10B981] font-mono text-xs font-bold border border-[#10B981]/30">
-                      ✓ 88% Match Score (HIGH)
-                    </span>
-                  </div>
-                </div>
+            {/* ROW 2: Dedicated Segmented Tab Bar Row (Zero-Clipping on Desktop & Mobile) */}
+            <div className="flex items-center gap-1.5 border-b border-[#242429] bg-[#151518] px-3 py-2 overflow-x-auto no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setActiveTab("coding")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all shrink-0 ${
+                  activeTab === "coding"
+                    ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46] shadow-xs"
+                    : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
+                }`}
+              >
+                <Code2 className="h-3.5 w-3.5" />
+                DSA &amp; Coding IDE
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("cs")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all shrink-0 ${
+                  activeTab === "cs"
+                    ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46] shadow-xs"
+                    : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                CS &amp; HR Studio
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("ats")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all shrink-0 ${
+                  activeTab === "ats"
+                    ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46] shadow-xs"
+                    : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
+                }`}
+              >
+                <FileCheck2 className="h-3.5 w-3.5" />
+                ATS &amp; JD Match
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("roadmap")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all shrink-0 ${
+                  activeTab === "roadmap"
+                    ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46] shadow-xs"
+                    : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
+                }`}
+              >
+                <Calendar className="h-3.5 w-3.5" />
+                AI Roadmap
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("mentor")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all shrink-0 ${
+                  activeTab === "mentor"
+                    ? "bg-[#242429] text-[#10B981] font-semibold border border-[#3F3F46] shadow-xs"
+                    : "text-[#A1A1AA] hover:text-white hover:bg-[#1A1A1E]"
+                }`}
+              >
+                <Bot className="h-3.5 w-3.5" />
+                AI Mentor
+              </button>
+            </div>
 
-                {/* Score Breakdown Bar Matrix */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs font-mono">
-                  <div className="rounded-lg border border-[#242429] bg-[#151518] p-3">
-                    <div className="flex items-center justify-between text-[#A1A1AA] mb-1">
-                      <span>Must-Have (50%)</span>
-                      <strong className="text-white">92%</strong>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
-                      <div className="h-full bg-[#10B981] rounded-full w-[92%]" />
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-[#242429] bg-[#151518] p-3">
-                    <div className="flex items-center justify-between text-[#A1A1AA] mb-1">
-                      <span>Nice-to-Have (20%)</span>
-                      <strong className="text-white">80%</strong>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
-                      <div className="h-full bg-[#10B981] rounded-full w-[80%]" />
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-[#242429] bg-[#151518] p-3">
-                    <div className="flex items-center justify-between text-[#A1A1AA] mb-1">
-                      <span>Experience (20%)</span>
-                      <strong className="text-white">90%</strong>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
-                      <div className="h-full bg-[#10B981] rounded-full w-[90%]" />
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-[#242429] bg-[#151518] p-3">
-                    <div className="flex items-center justify-between text-[#A1A1AA] mb-1">
-                      <span>Domain Fit (10%)</span>
-                      <strong className="text-white">85%</strong>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
-                      <div className="h-full bg-[#10B981] rounded-full w-[85%]" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Skills Detected & Missing Action Pill */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-[#A1A1AA]">Matched Skills (14 Detected):</span>
-                    <span className="text-[#F59E0B]">1 Critical Skill Gap:</span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {["Java 21", "Node.js", "PostgreSQL", "REST APIs", "Docker", "Microservices", "Kafka"].map(
-                      (skill) => (
-                        <span
-                          key={skill}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25 text-xs font-mono"
-                        >
-                          <Check className="h-3 w-3" />
-                          {skill}
-                        </span>
-                      )
-                    )}
-                    {/* Missing Highlight Action Pill */}
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/40 text-xs font-mono font-semibold animate-pulse">
-                      <AlertTriangle className="h-3 w-3" />
-                      + Add System Design Caching &amp; Redis
-                    </span>
-                  </div>
-                </div>
-
-                {/* Actionable Suggestion Callout */}
-                <div className="rounded-xl border border-[#242429] bg-[#121215] p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-[#A1A1AA]">
-                    <strong className="text-white">ATS Recommendation:</strong> Add 2 quantified bullet
-                    points highlighting Redis caching latency improvements (e.g. &ldquo;Reduced DB load by
-                    42% with read-through cache&rdquo;) to reach a 95% match.
-                  </p>
-                  <Link
-                    to="/register"
-                    className="shrink-0 text-xs font-mono font-semibold text-[#10B981] hover:underline inline-flex items-center gap-1"
-                  >
-                    View Full ATS Gap Breakdown <ArrowRight className="h-3 w-3" />
-                  </Link>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 2: AI Study Roadmap */}
-            {activeTab === "roadmap" && (
-              <div className="p-4 sm:p-6 bg-[#0F0F11] space-y-5">
-                {/* Header with Streak */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242429] pb-4">
-                  <div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#10B981] font-bold block">
-                      Target Role: SDE-1 (Backend &amp; Distributed Systems)
-                    </span>
-                    <h3 className="text-sm sm:text-base font-bold text-white">
-                      8-Week Tailored Preparation Roadmap • Day 14 of 56
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 font-mono text-xs font-bold">
-                      <Flame className="h-3.5 w-3.5" />
-                      14-Day Streak
-                    </span>
-                  </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-mono text-[#A1A1AA]">
-                    <span>Interactive Checklist Progress</span>
-                    <strong className="text-[#10B981]">{progressPercent}% Completed</strong>
-                  </div>
-                  <div className="h-2 rounded-full bg-[#242429] overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#10B981] to-[#059669] rounded-full transition-all duration-300"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Interactive Task Checklist */}
-                <div className="space-y-2 text-xs font-mono">
-                  <div
-                    onClick={() => toggleRoadmapTask("t1")}
-                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                      roadmapTasks.t1
-                        ? "border-[#10B981]/30 bg-[#10B981]/5 text-white"
-                        : "border-[#242429] bg-[#151518] text-[#A1A1AA]"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={roadmapTasks.t1}
-                      onChange={() => toggleRoadmapTask("t1")}
-                      className="h-4 w-4 rounded border-[#242429] bg-[#121215] text-[#10B981] focus:ring-0"
-                    />
-                    <span className="flex-1">
-                      Week 1: Master Two Pointers &amp; Binary Search Patterns (12 Problems)
-                    </span>
-                    <span className="text-[11px] text-[#10B981]">DSA Core</span>
-                  </div>
-
-                  <div
-                    onClick={() => toggleRoadmapTask("t2")}
-                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                      roadmapTasks.t2
-                        ? "border-[#10B981]/30 bg-[#10B981]/5 text-white"
-                        : "border-[#242429] bg-[#151518] text-[#A1A1AA]"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={roadmapTasks.t2}
-                      onChange={() => toggleRoadmapTask("t2")}
-                      className="h-4 w-4 rounded border-[#242429] bg-[#121215] text-[#10B981] focus:ring-0"
-                    />
-                    <span className="flex-1">
-                      Week 1: SQL Multi-Table Joins, Group By &amp; Index Tuning (8 Queries)
-                    </span>
-                    <span className="text-[11px] text-[#3B82F6]">DBMS</span>
-                  </div>
-
-                  <div
-                    onClick={() => toggleRoadmapTask("t3")}
-                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                      roadmapTasks.t3
-                        ? "border-[#10B981]/30 bg-[#10B981]/5 text-white"
-                        : "border-[#242429] bg-[#151518] text-[#A1A1AA]"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={roadmapTasks.t3}
-                      onChange={() => toggleRoadmapTask("t3")}
-                      className="h-4 w-4 rounded border-[#242429] bg-[#121215] text-[#10B981] focus:ring-0"
-                    />
-                    <span className="flex-1">
-                      Week 2: Process vs Thread &amp; OS Deadlocks (Coffman Conditions)
-                    </span>
-                    <span className="text-[11px] text-[#A855F7]">OS Core</span>
-                  </div>
-
-                  <div
-                    onClick={() => toggleRoadmapTask("t4")}
-                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                      roadmapTasks.t4
-                        ? "border-[#10B981]/30 bg-[#10B981]/5 text-white"
-                        : "border-[#242429] bg-[#151518] text-[#A1A1AA]"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={roadmapTasks.t4}
-                      onChange={() => toggleRoadmapTask("t4")}
-                      className="h-4 w-4 rounded border-[#242429] bg-[#121215] text-[#10B981] focus:ring-0"
-                    />
-                    <span className="flex-1">
-                      Week 2: Solve 3 Timed Medium Problems (Sliding Window &amp; Stack)
-                    </span>
-                    <span className="text-[11px] text-[#F59E0B]">Timed Arena</span>
-                  </div>
-
-                  <div
-                    onClick={() => toggleRoadmapTask("t5")}
-                    className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                      roadmapTasks.t5
-                        ? "border-[#10B981]/30 bg-[#10B981]/5 text-white"
-                        : "border-[#242429] bg-[#151518] text-[#A1A1AA]"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={roadmapTasks.t5}
-                      onChange={() => toggleRoadmapTask("t5")}
-                      className="h-4 w-4 rounded border-[#242429] bg-[#121215] text-[#10B981] focus:ring-0"
-                    />
-                    <span className="flex-1">
-                      Week 3: System Design Caching (Redis Eviction &amp; Invalidation)
-                    </span>
-                    <span className="text-[11px] text-[#EC4899]">System Design</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 3: Coding Arena (20/20) */}
+            {/* TAB 1: DSA & Coding IDE (DEFAULT ACTIVE TAB) */}
             {activeTab === "coding" && (
               <div className="p-4 sm:p-6 bg-[#0F0F11] space-y-4">
-                {/* Meta Header & Language Switcher */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242429] pb-3 text-xs font-mono">
+                {/* Editor Top Bar with Language Tabs & Copy Button */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242429] pb-3">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[#10B981]/15 text-[#10B981] font-semibold">
+                    <span className="px-2 py-0.5 rounded bg-[#10B981]/20 text-[#10B981] font-mono text-xs font-bold">
                       EASY
                     </span>
-                    <span className="text-white font-semibold">#01. Two Sum</span>
-                    <span className="text-[#71717A]">• Array, Hash Table</span>
+                    <h3 className="text-sm sm:text-base font-bold text-white font-mono">
+                      Problem #01: Two Sum
+                    </h3>
                   </div>
 
-                  {/* Language Selector */}
-                  <div className="flex items-center gap-1.5 bg-[#151518] p-1 rounded-lg border border-[#242429]">
-                    {(["Java", "Python", "C++", "JavaScript"] as CodeLanguage[]).map((lang) => (
-                      <button
-                        key={lang}
-                        type="button"
-                        onClick={() => setSelectedLanguage(lang)}
-                        className={`px-2.5 py-0.5 rounded text-[11px] font-mono transition-colors ${
-                          selectedLanguage === lang
-                            ? "bg-[#242429] text-[#10B981] font-semibold"
-                            : "text-[#A1A1AA] hover:text-white"
-                        }`}
-                      >
-                        {lang}
-                      </button>
-                    ))}
+                  <div className="flex items-center gap-2">
+                    {/* Multi-Language Switcher */}
+                    <div className="flex items-center rounded-lg border border-[#242429] bg-[#121215] p-0.5 text-xs font-mono">
+                      {(["Java", "Python", "C++", "JavaScript"] as CodeLanguage[]).map((lang) => (
+                        <button
+                          key={lang}
+                          type="button"
+                          onClick={() => setSelectedLanguage(lang)}
+                          className={`px-2.5 py-1 rounded-md transition-colors ${
+                            selectedLanguage === lang
+                              ? "bg-[#242429] text-[#10B981] font-semibold"
+                              : "text-[#A1A1AA] hover:text-white"
+                          }`}
+                        >
+                          {lang}
+                        </button>
+                      ))}
+                    </div>
+
                     <button
                       type="button"
                       onClick={() => handleCopyCode(CODE_SNIPPETS[selectedLanguage])}
-                      className="ml-2 inline-flex items-center gap-1 text-[#A1A1AA] hover:text-white text-[11px] px-1.5"
+                      className="p-1.5 rounded-md border border-[#242429] bg-[#151518] text-[#A1A1AA] hover:text-white hover:border-[#3F3F46] transition-colors"
+                      title="Copy snippet"
                     >
                       {copiedCode ? (
-                        <>
-                          <Check className="h-3 w-3 text-[#10B981]" />
-                          Copied
-                        </>
+                        <Check className="h-3.5 w-3.5 text-[#10B981]" />
                       ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          Copy
-                        </>
+                        <Copy className="h-3.5 w-3.5" />
                       )}
                     </button>
                   </div>
                 </div>
 
                 {/* Code Window */}
-                <pre className="overflow-x-auto rounded-lg border border-[#242429] bg-[#121215] p-4 font-mono text-xs sm:text-sm text-[#E4E4E7] leading-relaxed">
-                  <code>{CODE_SNIPPETS[selectedLanguage]}</code>
-                </pre>
+                <div className="rounded-xl border border-[#242429] bg-[#121215] p-4 font-mono text-xs leading-relaxed text-[#D4D4D8] overflow-x-auto">
+                  <pre className="text-[#10B981]">
+                    <code>{CODE_SNIPPETS[selectedLanguage]}</code>
+                  </pre>
+                </div>
 
-                {/* Telemetry Footer */}
-                <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
+                {/* Real-time Telemetry & Test Case Footer */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs font-mono">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0" />
-                    <span className="font-bold text-[#10B981]">
-                      ✓ 20/20 Test Cases Passed (ACCEPTED)
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 font-semibold">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      20/20 Test Cases Passed (ACCEPTED)
                     </span>
                   </div>
-                  <div className="flex items-center gap-4 text-[#A1A1AA]">
-                    <span>
-                      Runtime: <strong className="text-white">1.4 ms</strong> (Beats 98.4%)
-                    </span>
-                    <span>
-                      Memory: <strong className="text-white">42.1 MB</strong>
-                    </span>
-                    <span className="text-[#10B981]">Hidden Cases: 18/18 ✓</span>
+                  <div className="flex items-center gap-4 text-[#71717A]">
+                    <span>Runtime: <strong className="text-white">1.4 ms</strong></span>
+                    <span>Memory: <strong className="text-white">42.1 MB</strong></span>
+                    <span className="text-[#10B981]">Beats 94.2%</span>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* TAB 4: A-to-Z CS & HR Studio */}
+            {/* TAB 2: CS & HR Studio */}
             {activeTab === "cs" && (
               <div className="p-4 sm:p-6 bg-[#0F0F11] space-y-4">
-                {/* 8-Subject Selector Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none border-b border-[#242429] pb-3">
+                {/* 8-Subject Pill Switcher */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none border-b border-[#242429]">
                   {Object.keys(CS_TOPICS).map((subjKey) => (
                     <button
                       key={subjKey}
@@ -807,7 +550,170 @@ export function LandingPage() {
               </div>
             )}
 
-            {/* TAB 5: Context-Locked AI Mentor */}
+            {/* TAB 3: ATS & JD Match */}
+            {activeTab === "ats" && (
+              <div className="p-4 sm:p-6 bg-[#0F0F11] space-y-5">
+                {/* Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242429] pb-4">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#10B981] font-bold block">
+                      Target Role Deconstructed
+                    </span>
+                    <h3 className="text-sm sm:text-base font-bold text-white">
+                      Senior Backend Engineer (Distributed Systems) • Acme Cloud
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-full bg-[#10B981]/15 text-[#10B981] font-mono text-xs font-bold border border-[#10B981]/30">
+                      ✓ 88% Match Score (HIGH)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Score Breakdown Bar Matrix */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs font-mono">
+                  <div className="rounded-lg border border-[#242429] bg-[#151518] p-3">
+                    <div className="flex items-center justify-between text-[#A1A1AA] mb-1">
+                      <span>Must-Have (50%)</span>
+                      <strong className="text-white">92%</strong>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
+                      <div className="h-full bg-[#10B981] rounded-full w-[92%]" />
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#242429] bg-[#151518] p-3">
+                    <div className="flex items-center justify-between text-[#A1A1AA] mb-1">
+                      <span>Nice-to-Have (20%)</span>
+                      <strong className="text-white">80%</strong>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
+                      <div className="h-full bg-[#10B981] rounded-full w-[80%]" />
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#242429] bg-[#151518] p-3">
+                    <div className="flex items-center justify-between text-[#A1A1AA] mb-1">
+                      <span>Experience (20%)</span>
+                      <strong className="text-white">90%</strong>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
+                      <div className="h-full bg-[#10B981] rounded-full w-[90%]" />
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-[#242429] bg-[#151518] p-3">
+                    <div className="flex items-center justify-between text-[#A1A1AA] mb-1">
+                      <span>Domain Match (10%)</span>
+                      <strong className="text-white">85%</strong>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
+                      <div className="h-full bg-[#10B981] rounded-full w-[85%]" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 14 Detected Skills & Interactive Gap Closure Pill */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-mono text-[#A1A1AA]">
+                      14 Extracted Skills from Candidate Resume:
+                    </span>
+                    <button
+                      type="button"
+                      className="text-[11px] font-mono text-[#F59E0B] hover:underline"
+                    >
+                      + Add System Design Caching &amp; Redis
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-xs font-mono">
+                    {[
+                      "Java",
+                      "Spring Boot",
+                      "PostgreSQL",
+                      "Kafka",
+                      "Distributed Systems",
+                      "Docker",
+                      "Kubernetes",
+                      "RESTful APIs",
+                      "CI/CD",
+                      "Microservices",
+                      "Data Structures",
+                      "Algorithms",
+                      "OOP",
+                      "ACID Transactions",
+                    ].map((s) => (
+                      <span
+                        key={s}
+                        className="px-2.5 py-1 rounded-md border border-[#242429] bg-[#151518] text-[#D4D4D8] flex items-center gap-1"
+                      >
+                        <CheckCircle2 className="h-3 w-3 text-[#10B981]" />
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: AI Roadmap */}
+            {activeTab === "roadmap" && (
+              <div className="p-4 sm:p-6 bg-[#0F0F11] space-y-4">
+                {/* Header & Streak Progress */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242429] pb-3 text-xs font-mono">
+                  <div className="flex items-center gap-2">
+                    <Flame className="h-4 w-4 text-[#F59E0B]" />
+                    <span className="font-bold text-white">14-Day Streak</span>
+                    <span className="text-[#71717A]">• Target: SDE-1 Placement • 8-Week Plan</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[#A1A1AA]">
+                      Interactive Checklist Progress: <strong className="text-[#10B981]">{progressPercent}%</strong>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Week 1 Tasks */}
+                <div className="space-y-2">
+                  <div className="text-xs font-mono font-semibold text-white">
+                    Week 1: Master Two Pointers &amp; Sliding Window
+                  </div>
+
+                  <div className="space-y-1.5 text-xs font-mono">
+                    {[
+                      { id: "t1", label: "Solve Two Sum & Valid Palindrome (Easy)" },
+                      { id: "t2", label: "Read Two Pointers Brute vs Optimal Walkthrough" },
+                      { id: "t3", label: "Container With Most Water (Medium) in IDE" },
+                      { id: "t4", label: "Solve 3 Timed Medium Problems in 60-min OA Simulation" },
+                      { id: "t5", label: "Ask AI Mentor for Edge-Case Checklist on Arrays" },
+                    ].map((task) => (
+                      <button
+                        key={task.id}
+                        type="button"
+                        onClick={() => toggleRoadmapTask(task.id)}
+                        className={`w-full flex items-center gap-2.5 p-2.5 rounded-lg border text-left transition-colors ${
+                          roadmapTasks[task.id]
+                            ? "border-[#10B981]/30 bg-[#10B981]/5 text-white"
+                            : "border-[#242429] bg-[#151518] text-[#A1A1AA] hover:text-white hover:border-[#3F3F46]"
+                        }`}
+                      >
+                        <div
+                          className={`h-4 w-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
+                            roadmapTasks[task.id]
+                              ? "border-[#10B981] bg-[#10B981] text-[#0F0F11]"
+                              : "border-[#3F3F46] bg-[#0F0F11]"
+                          }`}
+                        >
+                          {roadmapTasks[task.id] && <Check className="h-3 w-3 stroke-[3]" />}
+                        </div>
+                        <span className={roadmapTasks[task.id] ? "line-through text-[#71717A]" : ""}>
+                          {task.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: AI Mentor */}
             {activeTab === "mentor" && (
               <div className="p-4 sm:p-6 bg-[#0F0F11] space-y-4">
                 {/* Header */}
@@ -870,207 +776,12 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 3. Key Platform Metrics Strip */}
-      <section className="py-12 border-b border-[#242429] bg-[#121215]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-[#242429] bg-[#151518] p-5 shadow-xs hover:border-[#10B981]/50 transition-colors">
-              <div className="text-3xl font-extrabold text-[#10B981] font-mono">520+</div>
-              <h3 className="mt-1 text-sm font-semibold text-white">
-                Curated DSA Master Problems
-              </h3>
-              <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
-                Pattern &amp; company tagged with brute-to-optimal intuition, dry runs, and visual code.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#242429] bg-[#151518] p-5 shadow-xs hover:border-[#10B981]/50 transition-colors">
-              <div className="text-3xl font-extrabold text-[#10B981] font-mono">102</div>
-              <h3 className="mt-1 text-sm font-semibold text-white">
-                Runnable Coding Arenas
-              </h3>
-              <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
-                2,040 hidden and sample test cases with instant diffs &amp; realistic 60-min timed OAs.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#242429] bg-[#151518] p-5 shadow-xs hover:border-[#10B981]/50 transition-colors">
-              <div className="text-3xl font-extrabold text-[#10B981] font-mono">210</div>
-              <h3 className="mt-1 text-sm font-semibold text-white">
-                A-to-Z CS &amp; HR Topics
-              </h3>
-              <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
-                Zero-background beginner progression across 8 core technical and behavioral subjects.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#242429] bg-[#151518] p-5 shadow-xs hover:border-[#10B981]/50 transition-colors">
-              <div className="text-3xl font-extrabold text-[#10B981] font-mono">24/7</div>
-              <h3 className="mt-1 text-sm font-semibold text-white">
-                Context-Locked AI Mentor
-              </h3>
-              <p className="mt-1 text-xs text-[#A1A1AA] leading-relaxed">
-                1-on-1 instant doubt resolution locked directly to your current problem, topic, or roadmap.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Dedicated Spotlight Section: Resume ATS Diagnostics + Adaptive Roadmaps */}
-      <section id="resume-and-roadmap" className="py-16 sm:py-24 border-b border-[#242429] bg-[#0F0F11]">
+      {/* SECTION 2: One Clean 6-Card "360° Placement Toolkit" Grid (#modules) */}
+      <section id="modules" className="py-16 sm:py-24 border-b border-[#242429] bg-[#121215]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14">
             <span className="text-xs font-mono uppercase tracking-wider text-[#10B981] font-semibold">
-              Precision Diagnostic Architecture
-            </span>
-            <h2 className="mt-2 text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Know Exactly What&apos;s Missing Before You Apply
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-[#A1A1AA]">
-              Most candidates send resumes blind. TechQuery AI performs deterministic keyword decomposition
-              against real job descriptions and generates a customized day-by-day plan to bridge the gaps.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
-            {/* Left Card: Before/After ATS Match Breakdown */}
-            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 sm:p-8 flex flex-col justify-between shadow-xl">
-              <div className="space-y-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
-                    <FileCheck2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">
-                      Deterministic ATS Resume &amp; JD Matcher
-                    </h3>
-                    <p className="text-xs text-[#A1A1AA] font-mono">
-                      Mathematical 50/20/20/10 scoring engine
-                    </p>
-                  </div>
-                </div>
-
-                {/* Before / After Comparison Widget */}
-                <div className="space-y-4 pt-2">
-                  <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/5 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-red-400 font-bold flex items-center gap-1.5">
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        Raw Unaudited Resume
-                      </span>
-                      <span className="text-red-400 font-bold">54% Match (REJECT RISK)</span>
-                    </div>
-                    <p className="text-xs text-[#A1A1AA]">
-                      Missing Redis caching keywords, generic action verbs (&ldquo;worked on backend&rdquo;),
-                      and zero Big-O scalability indicators.
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-[#10B981]/30 bg-[#10B981]/5 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-[#10B981] font-bold flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        TechQuery Optimized Profile
-                      </span>
-                      <span className="text-[#10B981] font-bold">92% Match (INTERVIEW READY)</span>
-                    </div>
-                    <p className="text-xs text-[#A1A1AA]">
-                      Quantified throughput metrics, exact keyword alignment for Redis &amp; Kafka,
-                      and structured STAR project defense bullet points.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 pt-6 border-t border-[#242429] flex items-center justify-between">
-                <span className="text-xs font-mono text-[#71717A]">Instant PDFKit Streaming Audit</span>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#10B981] hover:underline"
-                >
-                  Test Your Resume Free <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Right Card: Adaptive 8-Week Roadmap Integration */}
-            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 sm:p-8 flex flex-col justify-between shadow-xl">
-              <div className="space-y-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
-                    <Calendar className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white">
-                      Automated Bridge: Gaps Directly Become Roadmap Tasks
-                    </h3>
-                    <p className="text-xs text-[#A1A1AA] font-mono">
-                      Tailored to your target company &amp; timeline
-                    </p>
-                  </div>
-                </div>
-
-                {/* Bridge Illustration */}
-                <div className="space-y-3 pt-2 text-xs font-mono">
-                  <div className="flex items-center gap-3 p-3 rounded-xl border border-[#242429] bg-[#121215]">
-                    <div className="h-7 w-7 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center shrink-0">
-                      1
-                    </div>
-                    <div>
-                      <span className="text-white font-semibold block">Missing Skill: Redis &amp; Caching</span>
-                      <span className="text-[#71717A] text-[11px]">
-                        → Automatically mapped to Week 3 System Design Caching module
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-3 rounded-xl border border-[#242429] bg-[#121215]">
-                    <div className="h-7 w-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
-                      2
-                    </div>
-                    <div>
-                      <span className="text-white font-semibold block">Missing Skill: SQL Query Optimization</span>
-                      <span className="text-[#71717A] text-[11px]">
-                        → Automatically mapped to Week 1 Indexing &amp; Query Tuning module
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-3 rounded-xl border border-[#242429] bg-[#121215]">
-                    <div className="h-7 w-7 rounded-lg bg-[#10B981]/10 text-[#10B981] flex items-center justify-center shrink-0">
-                      3
-                    </div>
-                    <div>
-                      <span className="text-white font-semibold block">Daily Consistency Engine</span>
-                      <span className="text-[#71717A] text-[11px]">
-                        → Automatic streaks, task checkboxes, and progress retention
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 pt-6 border-t border-[#242429] flex items-center justify-between">
-                <span className="text-xs font-mono text-[#71717A]">Adaptive 8-Week Timeline</span>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#10B981] hover:underline"
-                >
-                  Generate Your Roadmap <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Asymmetric Bento Feature Showcase */}
-      <section id="platform-modules" className="py-16 sm:py-24 border-b border-[#242429] bg-[#121215]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14">
-            <span className="text-xs font-mono uppercase tracking-wider text-[#10B981] font-semibold">
-              Asymmetric Platform Architecture
+              360° Placement Toolkit
             </span>
             <h2 className="mt-2 text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
               Six Interconnected Modules. One Unified Engineering Studio.
@@ -1080,117 +791,42 @@ export function LandingPage() {
             </p>
           </div>
 
-          {/* Bento Grid */}
+          {/* 6 Clean, Non-Repetitive Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Bento Card 1: Large Span (col-span-1 md:col-span-2) */}
-            <div className="col-span-1 md:col-span-2 rounded-2xl border border-[#242429] bg-[#151518] p-6 sm:p-8 hover:border-[#10B981]/50 transition-all group flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981] group-hover:scale-105 transition-transform">
-                    <FileCheck2 className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25">
-                    Weighted Mathematical Engine
-                  </span>
-                </div>
-                <h3 className="text-lg sm:text-xl font-bold text-white group-hover:text-[#10B981] transition-colors">
-                  Deterministic ATS Resume &amp; JD Matcher
-                </h3>
-                <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] max-w-xl leading-relaxed">
-                  Deconstruct any job description into 4 weighted buckets: 50% must-have skills, 20%
-                  nice-to-have, 20% experience alignment, and 10% domain overlap. Generates pinpoint
-                  actionable advice to eliminate rejection risks.
-                </p>
-
-                {/* Mini Visual UI Widget */}
-                <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
-                  <div className="p-2.5 rounded-lg border border-[#242429] bg-[#121215]">
-                    <span className="text-[#71717A] text-[10px] block">Must-Have (50%)</span>
-                    <strong className="text-white text-sm">92% Matched</strong>
-                  </div>
-                  <div className="p-2.5 rounded-lg border border-[#242429] bg-[#121215]">
-                    <span className="text-[#71717A] text-[10px] block">Nice-to-Have (20%)</span>
-                    <strong className="text-white text-sm">80% Matched</strong>
-                  </div>
-                  <div className="p-2.5 rounded-lg border border-[#242429] bg-[#121215]">
-                    <span className="text-[#71717A] text-[10px] block">Experience (20%)</span>
-                    <strong className="text-white text-sm">90% Matched</strong>
-                  </div>
-                  <div className="p-2.5 rounded-lg border border-[#242429] bg-[#121215]">
-                    <span className="text-[#71717A] text-[10px] block">Domain (10%)</span>
-                    <strong className="text-white text-sm">85% Matched</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bento Card 2: AI Roadmaps & Streaks */}
-            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 sm:p-8 hover:border-[#10B981]/50 transition-all group flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] group-hover:scale-105 transition-transform">
-                    <Calendar className="h-5 w-5" />
-                  </div>
-                  <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/25">
-                    Consistency Engine
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-white group-hover:text-[#10B981] transition-colors">
-                  Personalized AI Study Roadmaps
-                </h3>
-                <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                  Generate adaptive day-by-day timelines tailored to your weak areas and target interview
-                  dates. Track daily streaks and task completion checkmarks.
-                </p>
-
-                {/* Mini Progress Widget */}
-                <div className="mt-5 p-3 rounded-xl border border-[#242429] bg-[#121215] space-y-2">
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-white font-semibold">Active Roadmap</span>
-                    <span className="text-[#F59E0B] font-bold">🔥 14-Day Streak</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-[#242429] overflow-hidden">
-                    <div className="h-full bg-[#10B981] rounded-full w-3/4" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bento Card 3: 520 DSA Master Sheet */}
-            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 sm:p-8 hover:border-[#10B981]/50 transition-all group flex flex-col justify-between">
+            {/* 1. Master DSA Sheet (520 Problems) */}
+            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 hover:border-[#10B981]/50 transition-all flex flex-col justify-between group">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981] group-hover:scale-105 transition-transform">
                     <Code2 className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-[#242429] text-[#D4D4D8]">
-                    Pattern-Curated
+                    520 Curated
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-white group-hover:text-[#10B981] transition-colors">
                   Master DSA Sheet (520 Problems)
                 </h3>
                 <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                  Progressive pattern sheet from Two Pointers to DP. Includes brute-to-optimal intuition,
-                  visual code, and company frequency tags.
+                  Progressive pattern sheet from Two Pointers and Sliding Window to Dynamic Programming. Includes
+                  brute-to-optimal intuition, dry runs, visual code, and company frequency tags.
                 </p>
-
-                <div className="mt-5 flex flex-wrap gap-1.5 text-[11px] font-mono text-[#71717A]">
-                  <span className="px-2 py-0.5 rounded bg-[#121215] text-[#D4D4D8] border border-[#242429]">
-                    Sliding Window
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-[#121215] text-[#D4D4D8] border border-[#242429]">
-                    Two Pointers
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-[#121215] text-[#D4D4D8] border border-[#242429]">
-                    DP Patterns
-                  </span>
-                </div>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-1.5 text-[11px] font-mono text-[#71717A]">
+                <span className="px-2 py-0.5 rounded bg-[#121215] text-[#D4D4D8] border border-[#242429]">
+                  NeetCode 150
+                </span>
+                <span className="px-2 py-0.5 rounded bg-[#121215] text-[#D4D4D8] border border-[#242429]">
+                  Striver SDE
+                </span>
+                <span className="px-2 py-0.5 rounded bg-[#121215] text-[#D4D4D8] border border-[#242429]">
+                  Company Tags
+                </span>
               </div>
             </div>
 
-            {/* Bento Card 4: 102 Runnable Coding Arenas */}
-            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 sm:p-8 hover:border-[#10B981]/50 transition-all group flex flex-col justify-between">
+            {/* 2. Runnable Coding Arena & Timed OAs (102 Problems) */}
+            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 hover:border-[#10B981]/50 transition-all flex flex-col justify-between group">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981] group-hover:scale-105 transition-transform">
@@ -1201,143 +837,146 @@ export function LandingPage() {
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-white group-hover:text-[#10B981] transition-colors">
-                  Coding Arena &amp; Timed OAs
+                  Runnable Coding Arena &amp; Timed OAs (102 Problems)
                 </h3>
                 <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                  Run Java, Python, C++, or JS against 20 edge-case test cases with instant diffs. Simulate
-                  realistic 60-minute Online Assessments with draft autosave.
+                  Run Java, Python, C++, or JavaScript against 20 edge-case test cases with sub-second execution.
+                  Simulate realistic 60-minute Online Assessments with refresh-safe autosave.
                 </p>
-
-                <div className="mt-5 p-2.5 rounded-lg border border-[#10B981]/30 bg-[#10B981]/5 flex items-center justify-between text-xs font-mono">
-                  <span className="text-[#10B981] font-semibold">✓ 20/20 Test Cases Passed</span>
-                  <span className="text-[#71717A]">1.4 ms</span>
-                </div>
+              </div>
+              <div className="mt-5 p-2.5 rounded-lg border border-[#10B981]/30 bg-[#10B981]/5 flex items-center justify-between text-xs font-mono">
+                <span className="text-[#10B981] font-semibold">✓ 20/20 Test Cases Passed</span>
+                <span className="text-[#71717A]">1.4 ms</span>
               </div>
             </div>
 
-            {/* Bento Card 5: 210 CS & HR Prep Studio */}
-            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 sm:p-8 hover:border-[#10B981]/50 transition-all group flex flex-col justify-between">
+            {/* 3. A-to-Z CS, System Design & HR Studio (210 Topics) */}
+            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 hover:border-[#10B981]/50 transition-all flex flex-col justify-between group">
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981] group-hover:scale-105 transition-transform">
                     <BookOpen className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-[#242429] text-[#D4D4D8]">
-                    8 Subjects
+                    8 Core Subjects
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-white group-hover:text-[#10B981] transition-colors">
-                  A-to-Z CS &amp; HR Prep Studio
+                  A-to-Z CS, System Design &amp; HR Studio (210 Topics)
                 </h3>
                 <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                  210 beginner-friendly topics across Operating Systems, DBMS, SQL Queries, Computer
-                  Networks, OOP, Software Engineering, System Design, and HR Behavioral.
+                  Zero-background progression across OS, DBMS, SQL Queries, Computer Networks, OOP, Software
+                  Engineering, System Design, and Behavioral HR with classic interview traps.
                 </p>
-
-                <div className="mt-5 flex flex-wrap gap-1 text-[10px] font-mono text-[#A1A1AA]">
-                  {["OS", "DBMS", "SQL", "Networks", "OOP", "SE", "System Design", "HR"].map((s) => (
-                    <span key={s} className="px-2 py-0.5 rounded bg-[#121215] border border-[#242429]">
-                      {s}
-                    </span>
-                  ))}
-                </div>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-1 text-[10px] font-mono text-[#A1A1AA]">
+                {["OS", "DBMS", "SQL", "Networks", "OOP", "SE", "System Design", "HR"].map((s) => (
+                  <span key={s} className="px-2 py-0.5 rounded bg-[#121215] border border-[#242429]">
+                    {s}
+                  </span>
+                ))}
               </div>
             </div>
 
-            {/* Bento Card 6: Global AI Mentor */}
-            <div id="ai-mentor" className="col-span-1 md:col-span-2 lg:col-span-3 rounded-2xl border border-[#242429] bg-[#151518] p-6 sm:p-8 hover:border-[#10B981]/50 transition-all group scroll-mt-20">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="space-y-2 max-w-2xl">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981]">
-                      <Bot className="h-5 w-5" />
-                    </div>
-                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25">
-                      Multi-Model Groq Waterfall
-                    </span>
+            {/* 4. ATS Resume Score & JD Skill-Gap Matcher */}
+            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 hover:border-[#10B981]/50 transition-all flex flex-col justify-between group">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981] group-hover:scale-105 transition-transform">
+                    <FileCheck2 className="h-5 w-5" />
                   </div>
-                  <h3 className="text-lg sm:text-xl font-bold text-white group-hover:text-[#10B981] transition-colors">
-                    Context-Locked Global AI Mentor
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                    Embedded directly inside every problem, topic, roadmap task, and ATS audit. Ask
-                    follow-up doubts (&ldquo;explain in simpler words&rdquo;, &ldquo;why did Case #4 fail?&rdquo;, &ldquo;trace with an
-                    example&rdquo;) without losing your code or place.
-                  </p>
+                  <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25">
+                    Deterministic Math
+                  </span>
                 </div>
+                <h3 className="text-lg font-bold text-white group-hover:text-[#10B981] transition-colors">
+                  ATS Resume Score &amp; JD Skill-Gap Matcher
+                </h3>
+                <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+                  Deconstruct any job description into 4 weighted buckets: 50% must-have skills, 20%
+                  nice-to-have, 20% experience, and 10% domain. Pinpoint missing keywords before applying.
+                </p>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-2 text-xs font-mono">
+                <div className="p-2 rounded-lg border border-[#242429] bg-[#121215]">
+                  <span className="text-[#71717A] text-[10px] block">Must-Have (50%)</span>
+                  <strong className="text-white text-xs">92% Matched</strong>
+                </div>
+                <div className="p-2 rounded-lg border border-[#242429] bg-[#121215]">
+                  <span className="text-[#71717A] text-[10px] block">Nice-to-Have (20%)</span>
+                  <strong className="text-white text-xs">80% Matched</strong>
+                </div>
+              </div>
+            </div>
 
-                <div className="shrink-0 flex flex-col sm:flex-row items-center gap-3">
-                  <Link
-                    to="/register"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0F0F11] font-semibold text-xs transition-all shadow-xs"
-                  >
-                    Try AI Mentor Free <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+            {/* 5. Adaptive AI Study Roadmaps & Streaks */}
+            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 hover:border-[#10B981]/50 transition-all flex flex-col justify-between group">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] group-hover:scale-105 transition-transform">
+                    <Calendar className="h-5 w-5" />
+                  </div>
+                  <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/25">
+                    Consistency Engine
+                  </span>
                 </div>
+                <h3 className="text-lg font-bold text-white group-hover:text-[#10B981] transition-colors">
+                  Adaptive AI Study Roadmaps &amp; Streaks
+                </h3>
+                <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+                  Converts detected JD skill gaps into structured day-by-day learning schedules. Track daily
+                  streaks, checklist completion, and personalized target placement milestones.
+                </p>
+              </div>
+              <div className="mt-5 p-2.5 rounded-xl border border-[#242429] bg-[#121215] flex items-center justify-between text-xs font-mono">
+                <span className="text-white font-semibold">Active Roadmap</span>
+                <span className="text-[#F59E0B] font-bold">🔥 14-Day Streak</span>
+              </div>
+            </div>
+
+            {/* 6. Context-Locked 1-on-1 AI Mentor */}
+            <div className="rounded-2xl border border-[#242429] bg-[#151518] p-6 hover:border-[#10B981]/50 transition-all flex flex-col justify-between group">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981] group-hover:scale-105 transition-transform">
+                    <Bot className="h-5 w-5" />
+                  </div>
+                  <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/25">
+                    Groq Waterfall
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold text-white group-hover:text-[#10B981] transition-colors">
+                  Context-Locked 1-on-1 AI Mentor
+                </h3>
+                <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+                  Embedded in every problem, CS topic, and assessment. Instant doubt resolution with multi-model
+                  rate-limit failover so you never get stuck while coding.
+                </p>
+              </div>
+              <div className="mt-5 p-2.5 rounded-lg border border-[#242429] bg-[#121215] flex items-center justify-between text-xs font-mono">
+                <span className="text-[#10B981] font-semibold">Multi-Turn Doubts</span>
+                <span className="text-[#71717A]">Free Tier Fast</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 6. 3-Step Workflow Strip */}
-      <section id="how-it-works" className="py-16 sm:py-24 border-b border-[#242429] bg-[#0F0F11]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <span className="text-xs font-mono uppercase tracking-wider text-[#10B981] font-semibold">
-              Structured Methodology
-            </span>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              From First Audit to Final Offer: The 3-Step Engine
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="rounded-xl border border-[#242429] bg-[#151518] p-6 relative">
-              <span className="text-2xl font-mono font-bold text-[#10B981] block mb-3">01.</span>
-              <h3 className="text-base font-bold text-white mb-2">Audit Resume &amp; Map Gaps</h3>
-              <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                Upload your resume, analyze your target job description, identify critical skill gaps,
-                and generate a personalized day-by-day roadmap tailored to your target company.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#242429] bg-[#151518] p-6 relative">
-              <span className="text-2xl font-mono font-bold text-[#10B981] block mb-3">02.</span>
-              <h3 className="text-base font-bold text-white mb-2">Follow Your AI Roadmap</h3>
-              <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                Work through pattern-curated DSA problems, run code against 20 edge-case tests in the
-                coding arena, and master zero-background CS fundamentals step-by-step.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#242429] bg-[#151518] p-6 relative">
-              <span className="text-2xl font-mono font-bold text-[#10B981] block mb-3">03.</span>
-              <h3 className="text-base font-bold text-white mb-2">Simulate OAs &amp; Ace Interviews</h3>
-              <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                Take realistic 60-minute timed OA sessions, practice behavioral HR prompts with the
-                STAR method, and resolve doubts instantly with your context-locked AI Mentor.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Bottom Conversion Banner */}
-      <section className="py-16 sm:py-20 border-b border-[#242429] bg-[#121215]">
+      {/* SECTION 3: Compact Final CTA Banner */}
+      <section className="py-16 sm:py-20 border-b border-[#242429] bg-[#0F0F11]">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="rounded-2xl border border-[#10B981]/30 bg-gradient-to-b from-[#151518] to-[#121215] p-8 sm:p-12 text-center relative overflow-hidden shadow-xl">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981] text-xs font-mono mb-4">
               <Zap className="h-3.5 w-3.5" />
-              <span>Placement Season 2026 Ready</span>
+              <span>Placement Season Ready</span>
             </div>
 
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight max-w-2xl mx-auto">
-              Ready to engineer your placement prep?
+              Start Your 360° Placement Prep Today
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[#A1A1AA] max-w-xl mx-auto leading-relaxed">
-              Join candidates mastering ATS resume matching, DSA patterns, CS fundamentals, and live coding
-              with TechQuery AI&apos;s distraction-free studio.
+              Master curated DSA, practice timed coding assessments, learn core CS &amp; HR fundamentals, and
+              audit your resume against real tech roles.
             </p>
 
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
@@ -1359,7 +998,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 8. Minimal Clean Footer */}
+      {/* SECTION 4: Minimal Clean Footer */}
       <footer className="py-8 bg-[#0F0F11] text-xs text-[#71717A]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -1372,17 +1011,11 @@ export function LandingPage() {
           </div>
 
           <div className="flex items-center gap-6 font-mono text-[11px]">
-            <a href="#platform-modules" className="hover:text-white transition-colors">
-              Modules
+            <a href="#workbench" className="hover:text-white transition-colors">
+              Workbench Tour
             </a>
-            <a href="#resume-and-roadmap" className="hover:text-white transition-colors">
-              ATS &amp; Roadmap
-            </a>
-            <a href="#ai-mentor" className="hover:text-white transition-colors">
-              AI Mentor
-            </a>
-            <a href="#how-it-works" className="hover:text-white transition-colors">
-              Workflow
+            <a href="#modules" className="hover:text-white transition-colors">
+              All 6 Modules
             </a>
             <Link to="/login" className="hover:text-white transition-colors">
               Sign In
