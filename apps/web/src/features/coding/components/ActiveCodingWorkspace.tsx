@@ -19,6 +19,8 @@ import {
   ShieldCheck,
   Wand2,
   XOctagon,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import {
   DSA_SHEET_PROBLEMS,
@@ -33,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { ApiClientError } from "@/lib/api";
+import { useSidebar } from "@/components/layout/AppLayout";
 import {
   saveAssessmentDraftApi,
   useCancelAssessmentMutation,
@@ -174,6 +177,8 @@ export function ActiveCodingWorkspace({
   const [confirmAction, setConfirmAction] = React.useState<
     "finish" | "cancel" | null
   >(null);
+
+  const sidebar = useSidebar();
 
   const [remainingSeconds, setRemainingSeconds] = React.useState<number | null>(
     session?.mode === "TIMED" ? session.remainingSeconds : null
@@ -544,6 +549,30 @@ export function ActiveCodingWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {sidebar && (
+            <Button
+              type="button"
+              size="sm"
+              variant={sidebar.collapsed ? "primary" : "outline"}
+              onClick={sidebar.toggleSidebar}
+              title={
+                sidebar.collapsed
+                  ? "Exit Focus Mode (Expand Sidebar)"
+                  : "Focus Mode (Collapse Sidebar)"
+              }
+              className="gap-1.5"
+            >
+              {sidebar.collapsed ? (
+                <PanelLeftOpen className="h-3.5 w-3.5" />
+              ) : (
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {sidebar.collapsed ? "Exit Focus" : "Focus Mode"}
+              </span>
+            </Button>
+          )}
+
           {session && session.mode === "TIMED" && remainingSeconds !== null && (
             <div
               className={cn(
@@ -590,9 +619,9 @@ export function ActiveCodingWorkspace({
       </div>
 
       {/* Split-Pane Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start w-full">
         {/* Left Problem Panel */}
-        <div className="lg:col-span-5 rounded-xl border border-[#242429] bg-[#151518] p-5 space-y-4 max-h-[calc(100vh-11rem)] overflow-y-auto">
+        <div className="rounded-xl border border-[#242429] bg-[#151518] p-4 lg:p-5 space-y-4 lg:h-[calc(100vh-8.25rem)] overflow-y-auto">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
@@ -781,7 +810,7 @@ export function ActiveCodingWorkspace({
         </div>
 
         {/* Right Monaco IDE & Execution Console */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className="space-y-3 lg:h-[calc(100vh-8.25rem)] lg:overflow-y-auto">
           <div className="rounded-xl border border-[#242429] bg-[#151518] overflow-hidden">
             {/* Editor Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#242429] bg-[#0F0F11] px-3.5 py-2">
@@ -846,9 +875,9 @@ export function ActiveCodingWorkspace({
             </div>
 
             {/* Monaco Editor */}
-            <div className="h-[380px] w-full bg-[#1e1e1e]">
+            <div className="h-[420px] w-full bg-[#1e1e1e]">
               <Editor
-                height="380px"
+                height="420px"
                 language={monacoLanguage}
                 value={code}
                 onChange={handleCodeChange}

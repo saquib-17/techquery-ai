@@ -121,4 +121,69 @@ describe("Editorial Engineering Design System & AppLayout (Phase F1)", () => {
     expect(screen.getByText("Resume Uploaded")).toBeInTheDocument();
     expect(screen.getByText("ATS audit completed cleanly.")).toBeInTheDocument();
   });
+
+  it("5. toggles collapsible sidebar state and applies full-bleed viewport on coding practice route", () => {
+    localStorage.clear();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <AuthProvider>
+            <MemoryRouter initialEntries={["/resumes"]}>
+              <Routes>
+                <Route element={<AppLayout streakDays={5} candidateTier="PRO" />}>
+                  <Route path="/resumes" element={<div>Resumes Content</div>} />
+                  <Route path="/practice" element={<div>Coding Practice Content</div>} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </QueryClientProvider>
+    );
+
+    // Default: expanded sidebar, centered container
+    const desktopCollapseBtns = screen.getAllByRole("button", { name: /collapse sidebar/i });
+    expect(desktopCollapseBtns.length).toBeGreaterThanOrEqual(1);
+
+    const mainEl = screen.getByRole("main");
+    expect(mainEl.className).toContain("max-w-6xl");
+    expect(mainEl.className).not.toContain("max-w-none");
+
+    // Click collapse
+    fireEvent.click(desktopCollapseBtns[0]);
+    expect(localStorage.getItem("techquery_sidebar_collapsed")).toBe("true");
+
+    // In collapsed mode, expand button is available
+    const desktopExpandBtns = screen.getAllByRole("button", { name: /expand sidebar/i });
+    expect(desktopExpandBtns.length).toBeGreaterThanOrEqual(1);
+
+    // Links remain accessible
+    expect(screen.getByRole("link", { name: "Coding Practice" })).toBeInTheDocument();
+  });
+
+  it("6. applies full-bleed edge-to-edge container on coding practice route", () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <AuthProvider>
+            <MemoryRouter initialEntries={["/practice"]}>
+              <Routes>
+                <Route element={<AppLayout streakDays={5} candidateTier="PRO" />}>
+                  <Route path="/practice" element={<div>Coding Practice Content</div>} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </QueryClientProvider>
+    );
+
+    const codingMainEl = screen.getByRole("main");
+    expect(codingMainEl.className).toContain("max-w-none");
+    expect(codingMainEl.className).not.toContain("max-w-6xl");
+  });
 });
