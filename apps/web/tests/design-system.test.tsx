@@ -143,21 +143,23 @@ describe("Editorial Engineering Design System & AppLayout (Phase F1)", () => {
       </QueryClientProvider>
     );
 
-    // Default: expanded sidebar, centered container
-    const desktopCollapseBtns = screen.getAllByRole("button", { name: /collapse sidebar/i });
-    expect(desktopCollapseBtns.length).toBeGreaterThanOrEqual(1);
+    // Default: expanded sidebar, centered container — exactly ONE collapse toggle in topbar
+    const desktopCollapseBtn = screen.getByRole("button", { name: "Collapse sidebar" });
+    expect(desktopCollapseBtn).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /collapse sidebar/i })).toHaveLength(1);
 
     const mainEl = screen.getByRole("main");
     expect(mainEl.className).toContain("max-w-6xl");
     expect(mainEl.className).not.toContain("max-w-none");
 
     // Click collapse
-    fireEvent.click(desktopCollapseBtns[0]);
+    fireEvent.click(desktopCollapseBtn);
     expect(localStorage.getItem("techquery_sidebar_collapsed")).toBe("true");
 
-    // In collapsed mode, expand button is available
-    const desktopExpandBtns = screen.getAllByRole("button", { name: /expand sidebar/i });
-    expect(desktopExpandBtns.length).toBeGreaterThanOrEqual(1);
+    // In collapsed mode, exactly ONE expand button is available in topbar
+    const desktopExpandBtn = screen.getByRole("button", { name: "Expand sidebar" });
+    expect(desktopExpandBtn).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /expand sidebar/i })).toHaveLength(1);
 
     // Links remain accessible
     expect(screen.getByRole("link", { name: "Coding Practice" })).toBeInTheDocument();

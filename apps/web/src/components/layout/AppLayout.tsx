@@ -196,15 +196,18 @@ export function AppLayout({
       {/* Brand Header */}
       {isCollapsed && !isMobile ? (
         <div className="flex h-14 items-center justify-center border-b border-[#242429] px-2">
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            title="Expand sidebar"
-            aria-label="Expand sidebar"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 hover:bg-[#10B981]/25 transition-colors cursor-pointer"
-          >
-            <PanelLeftOpen className="h-4 w-4" />
-          </button>
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 shadow-[0_0_12px_rgba(16,185,129,0.25)]">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-4 w-4"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              aria-hidden="true"
+            >
+              <path d="M5 6h14M12 6v12M8 14l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
         </div>
       ) : (
         <div className="flex h-14 items-center justify-between border-b border-[#242429] px-4">
@@ -230,7 +233,7 @@ export function AppLayout({
               </span>
             </div>
           </div>
-          {isMobile ? (
+          {isMobile && (
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
@@ -238,16 +241,6 @@ export function AppLayout({
               className="rounded-md p-1 text-ink-subtle hover:bg-surface hover:text-ink cursor-pointer"
             >
               <X className="h-4 w-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
-              className="rounded-md p-1.5 text-ink-subtle hover:bg-[#151518] hover:text-white transition-colors cursor-pointer"
-            >
-              <PanelLeftClose className="h-4 w-4" />
             </button>
           )}
         </div>
