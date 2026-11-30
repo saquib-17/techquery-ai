@@ -77,3 +77,87 @@ export const loginSchema = z.object({
 }).strict();
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+/**
+ * 6-digit OTP verification schema
+ */
+export const verifyOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Invalid email address")
+    .toLowerCase()
+    .max(255, "Email cannot exceed 255 characters"),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Verification code must be exactly 6 digits"),
+}).strict();
+
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
+/**
+ * Resend OTP schema
+ */
+export const resendOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Invalid email address")
+    .toLowerCase()
+    .max(255, "Email cannot exceed 255 characters"),
+}).strict();
+
+export type ResendOtpInput = z.infer<typeof resendOtpSchema>;
+
+/**
+ * Forgot password request schema
+ */
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Invalid email address")
+    .toLowerCase()
+    .max(255, "Email cannot exceed 255 characters"),
+}).strict();
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+/**
+ * Reset password schema with 6-digit OTP and new password validation
+ */
+export const resetPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Invalid email address")
+    .toLowerCase()
+    .max(255, "Email cannot exceed 255 characters"),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Reset code must be exactly 6 digits"),
+  newPassword: z
+    .string()
+    .min(8, "Password must be at least 8 characters long")
+    .max(128, "Password cannot exceed 128 characters")
+    .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .regex(/[0-9]/, "Password must contain at least one number")
+    .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character"),
+}).strict();
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+/**
+ * Google OAuth 2.0 credential schema
+ */
+export const googleAuthSchema = z.object({
+  credential: z
+    .string()
+    .trim()
+    .min(1, "Google credential token is required"),
+}).strict();
+
+export type GoogleAuthInput = z.infer<typeof googleAuthSchema>;

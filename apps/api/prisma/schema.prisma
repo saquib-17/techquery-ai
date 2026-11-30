@@ -91,7 +91,9 @@ enum CsTopicStatus {
 model User {
   id           String         @id @default(uuid())
   email        String         @unique
-  passwordHash String         @map("password_hash")
+  passwordHash String?        @map("password_hash")
+  googleId     String?        @unique @map("google_id")
+  authProvider String         @default("LOCAL") @map("auth_provider")
   name         String         @default("User")
   role         Role           @default(CANDIDATE)
   tier         UserTier       @default(FREE)
@@ -228,6 +230,20 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@map("email_verification_tokens")
+}
+
+model OtpCode {
+  id        String    @id @default(uuid())
+  email     String
+  codeHash  String    @map("code_hash")
+  purpose   String    // "EMAIL_VERIFY" | "PASSWORD_RESET"
+  expiresAt DateTime  @map("expires_at")
+  attempts  Int       @default(0)
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([email, purpose])
+  @@map("otp_codes")
 }
 
 model JobDescription {

@@ -1,0 +1,297 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import request from "supertest";
+import { createApp } from "../../src/app.js";
+import { prisma } from "../../src/core/database/index.js";
+import { assertTestDatabase, cleanTestDatabase } from "../helpers/test-db.js";
+import { createHash } from "node:crypto";
+import { PasswordService } from "../../src/core/security/password.service.js";
+
+describe("OAuth 2.0 & 6-Digit OTP Auth Flows (Phase V3.1)", () => {
+  const app = createApp();
+
+  beforeEach(async () => {
+    await assertTestDatabase();
+    await cleanTestDatabase();
+  });
+
+  it("1. register generates an OtpCode record with 6-digit hashed OTP and 10-minute expiry", async () => {
+    const res = await request(app)
+      .post("/api/v1/auth/register")
+      .send({
+        name: "Test Candidate",
+        email: "candidate@example.com",
+        password: "StrongPassword123!",
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.user.email).toBe("candidate@example.com");
+    expect(res.body.data.user.isVerified).toBe(false);
+
+    // Verify OTP record exists in DB
+    const otps = await prisma.otpCode.findMany({
+      where: { email: "candidate@example.com", purpose: "EMAIL_VERIFY" },
+    });
+    expect(otps.length).toBe(1);
+    expect(otps[0].codeHash).toHaveLength(64); // SHA-256
+    expect(otps[0].attempts).toBe(0);
+    expect(otps[0].usedAt).toBeNull();
+    expect(otps[0].expiresAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("2. verify-otp with valid 6-digit code verifies user and returns accessToken + refresh cookie", async () => {
+    // Register candidate
+    await request(app)
+      .post("/api/v1/auth/register")
+      .send({
+        name: "Candidate One",
+        email: "candidate1@example.com",
+        password: "StrongPassword123!",
+      });
+
+    // Directly seed a known OTP for verification testing
+    const testOtp = "123456";
+    const testCodeHash = createHash("sha256").update(testOtp).digest("hex");
+    await prisma.otpCode.create({
+      data: {
+        email: "candidate1@example.com",
+        codeHash: testCodeHash,
+        purpose: "EMAIL_VERIFY",
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+
+    const verifyRes = await request(app)
+      .post("/api/v1/auth/verify-otp")
+      .send({
+        email: "candidate1@example.com",
+        otp: "123456",
+      });
+
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.success).toBe(true);
+    expect(verifyRes.body.data.user.isVerified).toBe(true);
+    expect(verifyRes.body.data.accessToken).toBeDefined();
+
+    // Verify refresh cookie
+    const cookies = verifyRes.headers["set-cookie"];
+    expect(cookies).toBeDefined();
+    const cookieHeader = Array.isArray(cookies) ? cookies.join(";") : cookies;
+    expect(cookieHeader).toContain("refreshToken=");
+    expect(cookieHeader).toContain("HttpOnly");
+
+    // Verify DB user is now verified
+    const dbUser = await prisma.user.findUnique({ where: { email: "candidate1@example.com" } });
+    expect(dbUser?.isVerified).toBe(true);
+  });
+
+  it("3. verify-otp tracks failed attempts and locks out after 5 failures", async () => {
+    await prisma.user.create({
+      data: {
+        name: "Unverified User",
+        email: "lockout@example.com",
+        passwordHash: "dummyHash123",
+        isVerified: false,
+      },
+    });
+
+    const correctOtp = "654321";
+    const correctHash = createHash("sha256").update(correctOtp).digest("hex");
+    await prisma.otpCode.create({
+      data: {
+        email: "lockout@example.com",
+        codeHash: correctHash,
+        purpose: "EMAIL_VERIFY",
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+
+    // Make 5 wrong attempts
+    for (let i = 1; i <= 5; i++) {
+      const wrongRes = await request(app)
+        .post("/api/v1/auth/verify-otp")
+        .send({
+          email: "lockout@example.com",
+          otp: "000000",
+        });
+      expect(wrongRes.status).toBe(400);
+    }
+
+    // 6th attempt (even with correct OTP) must be locked out
+    const lockedRes = await request(app)
+      .post("/api/v1/auth/verify-otp")
+      .send({
+        email: "lockout@example.com",
+        otp: "654321",
+      });
+
+    expect(lockedRes.status).toBe(400);
+    expect(lockedRes.body.error.message).toContain("Too many incorrect attempts");
+  });
+
+  it("4. resend-otp enforces 60-second cooldown", async () => {
+    await prisma.user.create({
+      data: {
+        name: "Cooldown User",
+        email: "cooldown@example.com",
+        passwordHash: "dummyHash123",
+        isVerified: false,
+      },
+    });
+
+    // Initial OTP created just now
+    await prisma.otpCode.create({
+      data: {
+        email: "cooldown@example.com",
+        codeHash: "hash1",
+        purpose: "EMAIL_VERIFY",
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        createdAt: new Date(),
+      },
+    });
+
+    // Immediate resend should be rejected with 400 cooldown
+    const resendRes = await request(app)
+      .post("/api/v1/auth/resend-otp")
+      .send({ email: "cooldown@example.com" });
+
+    expect(resendRes.status).toBe(400);
+    expect(resendRes.body.error.message).toContain("seconds before requesting a new code");
+  });
+
+  it("5. forgot-password returns generic 200 OK and generates PASSWORD_RESET OTP", async () => {
+    const passwordHash = await PasswordService.hashPassword("OldPassword123!");
+    await prisma.user.create({
+      data: {
+        name: "Forgot User",
+        email: "forgot@example.com",
+        passwordHash,
+        isVerified: true,
+      },
+    });
+
+    const forgotRes = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .send({ email: "forgot@example.com" });
+
+    expect(forgotRes.status).toBe(200);
+    expect(forgotRes.body.success).toBe(true);
+
+    const resetOtp = await prisma.otpCode.findFirst({
+      where: { email: "forgot@example.com", purpose: "PASSWORD_RESET" },
+    });
+    expect(resetOtp).toBeDefined();
+    expect(resetOtp?.codeHash).toHaveLength(64);
+  });
+
+  it("6. reset-password validates OTP, updates password, and allows login with new password", async () => {
+    const oldPasswordHash = await PasswordService.hashPassword("OldPassword123!");
+    const user = await prisma.user.create({
+      data: {
+        name: "Reset User",
+        email: "reset@example.com",
+        passwordHash: oldPasswordHash,
+        isVerified: true,
+      },
+    });
+
+    // Create active refresh token for user
+    await prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: "someTokenHash",
+        familyId: "fam1",
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    const resetOtp = "445566";
+    const resetHash = createHash("sha256").update(resetOtp).digest("hex");
+    await prisma.otpCode.create({
+      data: {
+        email: "reset@example.com",
+        codeHash: resetHash,
+        purpose: "PASSWORD_RESET",
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+
+    const resetRes = await request(app)
+      .post("/api/v1/auth/reset-password")
+      .send({
+        email: "reset@example.com",
+        otp: "445566",
+        newPassword: "BrandNewPassword123!",
+      });
+
+    expect(resetRes.status).toBe(200);
+    expect(resetRes.body.success).toBe(true);
+
+    // Old tokens revoked
+    const revokedTokens = await prisma.refreshToken.findMany({ where: { userId: user.id, isRevoked: true } });
+    expect(revokedTokens.length).toBe(1);
+
+    // Login with old password fails
+    const oldLogin = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: "reset@example.com", password: "OldPassword123!" });
+    expect(oldLogin.status).toBe(401);
+
+    // Login with new password succeeds
+    const newLogin = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: "reset@example.com", password: "BrandNewPassword123!" });
+    expect(newLogin.status).toBe(200);
+    expect(newLogin.body.data.user.email).toBe("reset@example.com");
+  });
+
+  it("7. google oauth creates a verified user and signs them in with 200 and refresh cookie", async () => {
+    const res = await request(app)
+      .post("/api/v1/auth/google")
+      .send({
+        credential: "mock-google-token-newgoogleuser@example.com",
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.user.email).toBe("newgoogleuser@example.com");
+    expect(res.body.data.user.isVerified).toBe(true);
+    expect(res.body.data.accessToken).toBeDefined();
+
+    // Verify cookie
+    const cookies = res.headers["set-cookie"];
+    expect(cookies).toBeDefined();
+
+    // Verify user record in database
+    const dbUser = await prisma.user.findUnique({ where: { email: "newgoogleuser@example.com" } });
+    expect(dbUser?.authProvider).toBe("GOOGLE");
+    expect(dbUser?.googleId).toBe("google-sub-newgoogleuser@example.com");
+    expect(dbUser?.passwordHash).toBeNull();
+  });
+
+  it("8. google oauth links existing local user and upgrades authProvider to HYBRID", async () => {
+    const passwordHash = await PasswordService.hashPassword("Password123!");
+    await prisma.user.create({
+      data: {
+        name: "Existing User",
+        email: "existing@example.com",
+        passwordHash,
+        authProvider: "LOCAL",
+        isVerified: true,
+      },
+    });
+
+    const res = await request(app)
+      .post("/api/v1/auth/google")
+      .send({
+        credential: "mock-google-token-existing@example.com",
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.user.email).toBe("existing@example.com");
+
+    const updatedUser = await prisma.user.findUnique({ where: { email: "existing@example.com" } });
+    expect(updatedUser?.authProvider).toBe("HYBRID");
+    expect(updatedUser?.googleId).toBe("google-sub-existing@example.com");
+  });
+});

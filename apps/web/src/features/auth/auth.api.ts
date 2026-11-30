@@ -48,6 +48,29 @@ export interface MessageResponse {
   message: string;
 }
 
+export interface VerifyOtpPayload {
+  email: string;
+  otp: string;
+}
+
+export interface ResendOtpPayload {
+  email: string;
+}
+
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface ResetPasswordPayload {
+  email: string;
+  otp: string;
+  newPassword: string;
+}
+
+export interface GoogleAuthPayload {
+  credential: string;
+}
+
 interface ApiEnvelope<T> {
   success: boolean;
   data: T;
@@ -55,6 +78,31 @@ interface ApiEnvelope<T> {
 
 export async function loginApi(payload: LoginPayload): Promise<LoginResponse> {
   const res = await api.post<ApiEnvelope<LoginResponse>>("/auth/login", payload);
+  return res.data.data;
+}
+
+export async function verifyOtpApi(payload: VerifyOtpPayload): Promise<LoginResponse> {
+  const res = await api.post<ApiEnvelope<LoginResponse>>("/auth/verify-otp", payload);
+  return res.data.data;
+}
+
+export async function resendOtpApi(payload: ResendOtpPayload): Promise<MessageResponse> {
+  const res = await api.post<ApiEnvelope<MessageResponse>>("/auth/resend-otp", payload);
+  return res.data.data;
+}
+
+export async function forgotPasswordApi(payload: ForgotPasswordPayload): Promise<MessageResponse> {
+  const res = await api.post<ApiEnvelope<MessageResponse>>("/auth/forgot-password", payload);
+  return res.data.data;
+}
+
+export async function resetPasswordApi(payload: ResetPasswordPayload): Promise<MessageResponse> {
+  const res = await api.post<ApiEnvelope<MessageResponse>>("/auth/reset-password", payload);
+  return res.data.data;
+}
+
+export async function googleAuthApi(payload: GoogleAuthPayload): Promise<LoginResponse> {
+  const res = await api.post<ApiEnvelope<LoginResponse>>("/auth/google", payload);
   return res.data.data;
 }
 

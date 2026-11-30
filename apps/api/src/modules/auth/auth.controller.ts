@@ -1,6 +1,16 @@
 import type { Request, Response, NextFunction } from "express";
 import { authService, AuthService } from "./auth.service.js";
-import { registerSchema, verifyEmailSchema, resendVerificationSchema, loginSchema } from "./auth.schemas.js";
+import {
+  registerSchema,
+  verifyEmailSchema,
+  resendVerificationSchema,
+  loginSchema,
+  verifyOtpSchema,
+  resendOtpSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  googleAuthSchema,
+} from "./auth.schemas.js";
 import { sendSuccess } from "../../core/responses/index.js";
 import { ValidationError } from "../../core/errors/AppError.js";
 import {
@@ -165,6 +175,131 @@ export class AuthController {
       res.clearCookie(REFRESH_COOKIE_NAME, getClearRefreshTokenCookieOptions());
 
       sendSuccess(res, { message: "Logged out from all sessions successfully" }, 200);
+    } catch (err) {
+      next(err);
+    }
+  };
+  /**
+   * POST /api/v1/auth/verify-otp
+   */
+  public verifyOtp = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = verifyOtpSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const details = parsed.error.issues.map((i) => ({
+          field: i.path.join("."),
+          message: i.message,
+        }));
+        throw new ValidationError("Invalid OTP payload", details);
+      }
+
+      const { user, accessToken, refreshToken } = await this.service.verifyOtp(parsed.data);
+
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, getRefreshTokenCookieOptions());
+
+      sendSuccess(
+        res,
+        {
+          user,
+          accessToken,
+          message: "Email verified successfully",
+        },
+        200
+      );
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  /**
+   * POST /api/v1/auth/resend-otp
+   */
+  public resendOtp = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = resendOtpSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const details = parsed.error.issues.map((i) => ({
+          field: i.path.join("."),
+          message: i.message,
+        }));
+        throw new ValidationError("Invalid email format", details);
+      }
+
+      const result = await this.service.resendOtp(parsed.data);
+      sendSuccess(res, result, 200);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  /**
+   * POST /api/v1/auth/forgot-password
+   */
+  public forgotPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = forgotPasswordSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const details = parsed.error.issues.map((i) => ({
+          field: i.path.join("."),
+          message: i.message,
+        }));
+        throw new ValidationError("Invalid email format", details);
+      }
+
+      const result = await this.service.forgotPassword(parsed.data);
+      sendSuccess(res, result, 200);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  /**
+   * POST /api/v1/auth/reset-password
+   */
+  public resetPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = resetPasswordSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const details = parsed.error.issues.map((i) => ({
+          field: i.path.join("."),
+          message: i.message,
+        }));
+        throw new ValidationError("Invalid reset password payload", details);
+      }
+
+      const result = await this.service.resetPassword(parsed.data);
+      sendSuccess(res, result, 200);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  /**
+   * POST /api/v1/auth/google
+   */
+  public google = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const parsed = googleAuthSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const details = parsed.error.issues.map((i) => ({
+          field: i.path.join("."),
+          message: i.message,
+        }));
+        throw new ValidationError("Invalid Google authentication credential", details);
+      }
+
+      const { user, accessToken, refreshToken } = await this.service.googleAuth(parsed.data);
+
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, getRefreshTokenCookieOptions());
+
+      sendSuccess(
+        res,
+        {
+          user,
+          accessToken,
+        },
+        200
+      );
     } catch (err) {
       next(err);
     }

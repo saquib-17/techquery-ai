@@ -244,6 +244,139 @@ export class AuthRepository {
     });
     return result.count;
   }
+
+  // ==========================================
+  // OTP CODE REPOSITORY METHODS
+  // ==========================================
+
+  /**
+   * Creates a hashed 6-digit OTP code record.
+   */
+  public async createOtpCode(data: {
+    email: string;
+    codeHash: string;
+    purpose: string;
+    expiresAt: Date;
+  }) {
+    return prisma.otpCode.create({
+      data: {
+        email: data.email,
+        codeHash: data.codeHash,
+        purpose: data.purpose,
+        expiresAt: data.expiresAt,
+        attempts: 0,
+      },
+    });
+  }
+
+  /**
+   * Finds the latest OTP code record for an email and purpose.
+   */
+  public async findLatestOtpCode(email: string, purpose: string) {
+    return prisma.otpCode.findFirst({
+      where: { email, purpose },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  /**
+   * Increments the attempt counter for an OTP code.
+   */
+  public async incrementOtpAttempts(id: string) {
+    return prisma.otpCode.update({
+      where: { id },
+      data: { attempts: { increment: 1 } },
+    });
+  }
+
+  /**
+   * Marks an OTP code as consumed.
+   */
+  public async markOtpUsed(id: string) {
+    return prisma.otpCode.update({
+      where: { id },
+      data: { usedAt: new Date() },
+    });
+  }
+
+  /**
+   * Invalidates prior unused OTP codes for an email and purpose.
+   */
+  public async invalidatePriorOtps(email: string, purpose: string): Promise<void> {
+    await prisma.otpCode.updateMany({
+      where: {
+        email,
+        purpose,
+        usedAt: null,
+      },
+      data: { usedAt: new Date() },
+    });
+  }
+
+  /**
+   * Marks a user's email as verified by their email address.
+   */
+  public async markUserEmailVerifiedByEmail(email: string): Promise<User | null> {
+    return prisma.user.update({
+      where: { email },
+      data: { isVerified: true },
+    });
+  }
+
+  /**
+   * Updates a user's password hash.
+   */
+  public async updateUserPassword(userId: string, passwordHash: string): Promise<User> {
+    return prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+  }
+
+  /**
+   * Finds a user by their Google OAuth ID.
+   */
+  public async findByGoogleId(googleId: string): Promise<User | null> {
+    return prisma.user.findUnique({
+      where: { googleId },
+    });
+  }
+
+  /**
+   * Creates a new user authenticated via Google OAuth.
+   */
+  public async createGoogleUser(data: {
+    email: string;
+    name: string;
+    googleId: string;
+  }): Promise<User> {
+    return prisma.user.create({
+      data: {
+        email: data.email,
+        name: data.name,
+        googleId: data.googleId,
+        authProvider: "GOOGLE",
+        isVerified: true,
+        passwordHash: null,
+        role: "CANDIDATE",
+        tier: "FREE",
+      },
+    });
+  }
+
+  /**
+   * Links a Google OAuth ID to an existing user.
+   */
+  public async linkGoogleToUser(userId: string, googleId: string): Promise<User> {
+    return prisma.user.update({
+      where: { id: userId },
+      data: {
+        googleId,
+        isVerified: true,
+        authProvider: "HYBRID",
+      },
+    });
+  }
 }
 
 export const authRepository = new AuthRepository();

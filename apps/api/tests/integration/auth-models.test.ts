@@ -36,14 +36,27 @@ describe("Database Authentication Models Integration Tests", () => {
     expect(isValid).toBe(true);
   });
 
-  it("2. enforces that passwordHash is strictly required on User", async () => {
+  it("2. allows passwordHash to be null for Google OAuth users and enforces unique googleId", async () => {
+    const googleUser = await prisma.user.create({
+      data: {
+        email: "google.user@example.com",
+        name: "Google User",
+        passwordHash: null,
+        googleId: "google-123456",
+        authProvider: "GOOGLE",
+      },
+    });
+    expect(googleUser.passwordHash).toBeNull();
+    expect(googleUser.authProvider).toBe("GOOGLE");
+
+    // Enforces unique googleId
     await expect(
       prisma.user.create({
         data: {
-          email: "missing.password@example.com",
-          name: "No Password User",
-          // @ts-expect-error passwordHash is required
-          passwordHash: null,
+          email: "another.user@example.com",
+          name: "Another User",
+          googleId: "google-123456",
+          authProvider: "GOOGLE",
         },
       })
     ).rejects.toThrow();

@@ -10,6 +10,7 @@ import { LandingPage } from "@/features/landing/LandingPage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { RegisterPage } from "@/features/auth/pages/RegisterPage";
 import { VerifyEmailPage } from "@/features/auth/pages/VerifyEmailPage";
+import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage";
 import { OnboardingPage } from "@/features/onboarding/pages/OnboardingPage";
 import { ProfilePage } from "@/features/onboarding/pages/ProfilePage";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
@@ -48,6 +49,7 @@ export function App() {
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/verify-email" element={<VerifyEmailPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 </Route>
 
                 {/* Protected Candidate Workspace Routes */}

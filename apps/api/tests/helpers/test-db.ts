@@ -43,6 +43,7 @@ export const cleanTestDatabase = async (): Promise<void> => {
   await prisma.resume.deleteMany({});
   await prisma.candidateProfile.deleteMany({});
   await prisma.onboardingState.deleteMany({});
+  await prisma.otpCode.deleteMany({});
   await prisma.emailVerificationToken.deleteMany({});
   await prisma.refreshToken.deleteMany({});
   await prisma.user.deleteMany({});

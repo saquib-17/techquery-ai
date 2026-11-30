@@ -68,6 +68,13 @@ export const envSchema = z
       .url("JUDGE0_API_URL must be a valid URL")
       .default("https://ce.judge0.com"),
     JUDGE0_API_KEY: z.string().optional(),
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_FROM: z.string().default("TechQuery AI <onboarding@resend.dev>"),
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().optional(),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASS: z.string().optional(),
   })
   .transform((data) => {
     // If LOG_LEVEL is not explicitly provided, choose based on NODE_ENV

@@ -5,6 +5,11 @@ import {
   registerApi,
   verifyEmailApi,
   resendVerificationApi,
+  verifyOtpApi,
+  resendOtpApi,
+  forgotPasswordApi,
+  resetPasswordApi,
+  googleAuthApi,
   refreshApi,
   logoutApi,
   logoutAllApi,
@@ -25,6 +30,11 @@ export interface AuthContextValue {
   register: (payload: RegisterPayload) => Promise<RegisterResponse>;
   verifyEmail: (token: string) => Promise<VerifyEmailResponse>;
   resendVerification: (email: string) => Promise<MessageResponse>;
+  verifyOtp: (email: string, otp: string) => Promise<AuthUser>;
+  resendOtp: (email: string) => Promise<MessageResponse>;
+  forgotPassword: (email: string) => Promise<MessageResponse>;
+  resetPassword: (email: string, otp: string, newPassword: string) => Promise<MessageResponse>;
+  googleAuth: (credential: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
 }
@@ -191,6 +201,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const verifyOtp = React.useCallback(
+    async (email: string, otp: string): Promise<AuthUser> => {
+      const data = await verifyOtpApi({ email, otp });
+      applyAccessToken(data.accessToken);
+      setUser(data.user);
+      return data.user;
+    },
+    [applyAccessToken]
+  );
+
+  const resendOtp = React.useCallback(
+    async (email: string): Promise<MessageResponse> => {
+      return resendOtpApi({ email });
+    },
+    []
+  );
+
+  const forgotPassword = React.useCallback(
+    async (email: string): Promise<MessageResponse> => {
+      return forgotPasswordApi({ email });
+    },
+    []
+  );
+
+  const resetPassword = React.useCallback(
+    async (email: string, otp: string, newPassword: string): Promise<MessageResponse> => {
+      return resetPasswordApi({ email, otp, newPassword });
+    },
+    []
+  );
+
+  const googleAuth = React.useCallback(
+    async (credential: string): Promise<AuthUser> => {
+      const data = await googleAuthApi({ credential });
+      applyAccessToken(data.accessToken);
+      setUser(data.user);
+      return data.user;
+    },
+    [applyAccessToken]
+  );
+
   const logout = React.useCallback(async () => {
     try {
       await logoutApi();
@@ -219,6 +270,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       verifyEmail,
       resendVerification,
+      verifyOtp,
+      resendOtp,
+      forgotPassword,
+      resetPassword,
+      googleAuth,
       logout,
       logoutAll,
     }),
@@ -230,6 +286,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       verifyEmail,
       resendVerification,
+      verifyOtp,
+      resendOtp,
+      forgotPassword,
+      resetPassword,
+      googleAuth,
       logout,
       logoutAll,
     ]

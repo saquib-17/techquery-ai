@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
+import { GoogleSignInButton } from "../components/GoogleSignInButton";
 
 const registerFormSchema = z.object({
   name: z
@@ -112,7 +113,20 @@ export function RegisterPage() {
       title="Create your candidate account"
       subtitle="Start preparing with ₹0 local-first ATS diagnostics and tailored mock interviews."
     >
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <div className="space-y-4">
+        {/* Google One-Click Sign-In */}
+        <GoogleSignInButton />
+
+        <div className="relative my-3">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-[#242429]" />
+          </div>
+          <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+            <span className="bg-[#151518] px-2 text-ink-subtle">Or register with email</span>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {apiError && (
           <div
             role="alert"
@@ -205,6 +219,7 @@ export function RegisterPage() {
           </Link>
         </div>
       </form>
-    </AuthSplitLayout>
+    </div>
+  </AuthSplitLayout>
   );
 }

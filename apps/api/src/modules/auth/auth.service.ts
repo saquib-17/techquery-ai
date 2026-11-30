@@ -2,13 +2,25 @@ import { authRepository, AuthRepository } from "./auth.repository.js";
 import { PasswordService } from "../../core/security/password.service.js";
 import { EmailVerificationTokenService, TokenUtils } from "../../core/security/token.service.js";
 import { JwtService } from "../../core/security/jwt.service.js";
-import { emailService, IEmailService } from "../../core/email/email.service.js";
+import type { IEmailService } from "../../core/email/email.service.js";
+import { emailService } from "../../lib/emailService.js";
 import { ConflictError, BadRequestError, UnauthorizedError, ServiceUnavailableError } from "../../core/errors/AppError.js";
 import { config } from "../../core/config/index.js";
 import { logger } from "../../core/logger/index.js";
-import { randomUUID } from "node:crypto";
-import { Prisma } from "@prisma/client";
-import type { RegisterInput, VerifyEmailInput, ResendVerificationInput, LoginInput } from "./auth.schemas.js";
+import { randomUUID, randomInt, createHash } from "node:crypto";
+import { OAuth2Client } from "google-auth-library";
+import { Prisma, type User } from "@prisma/client";
+import type {
+  RegisterInput,
+  VerifyEmailInput,
+  ResendVerificationInput,
+  LoginInput,
+  VerifyOtpInput,
+  ResendOtpInput,
+  ForgotPasswordInput,
+  ResetPasswordInput,
+  GoogleAuthInput,
+} from "./auth.schemas.js";
 
 // Safe public user projection (never returns passwordHash or internal credentials)
 export interface PublicUser {
@@ -81,7 +93,26 @@ export class AuthService {
 
       createdUserId = user.id;
 
-      // 6. Send verification email via abstraction
+      // 6. Generate 6-digit verification OTP and save
+      const otp = randomInt(100000, 1000000).toString();
+      const codeHash = createHash("sha256").update(otp).digest("hex");
+      const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      await this.repository.createOtpCode({
+        email: user.email,
+        codeHash,
+        purpose: "EMAIL_VERIFY",
+        expiresAt: otpExpiresAt,
+      });
+
+      // Send 6-digit OTP email
+      await emailService.sendOtpEmail({
+        email: user.email,
+        name: user.name,
+        otp,
+        purpose: "EMAIL_VERIFY",
+      });
+
+      // 7. Send legacy verification email via abstraction (for backwards-compatibility)
       const deliveryResult = await this.mailService.sendVerificationEmail({
         email: user.email,
         name: user.name,
@@ -279,6 +310,13 @@ export class AuthService {
     }
 
     // 3. Verify password
+    if (!user.passwordHash) {
+      throw new UnauthorizedError(
+        "This account was created with Google Sign-In. Please sign in with Google or reset your password.",
+        "INVALID_CREDENTIALS"
+      );
+    }
+
     const isPasswordValid = await PasswordService.verifyPassword(input.password, user.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedError("Invalid email or password", "INVALID_CREDENTIALS");
@@ -295,41 +333,7 @@ export class AuthService {
       );
     }
 
-    // 5. Generate 15-minute access JWT
-    const accessToken = JwtService.signAccessToken({
-      userId: user.id,
-      role: user.role,
-      tier: user.tier,
-    });
-
-    // 6. Generate 32-byte cryptographically secure refresh token
-    const rawRefreshToken = TokenUtils.generateSecureToken();
-    const tokenHash = TokenUtils.hashToken(rawRefreshToken);
-    const familyId = randomUUID();
-    const expiresAt = new Date(Date.now() + config.REFRESH_TOKEN_EXPIRES_DAYS * 24 * 60 * 60 * 1000);
-
-    // 7. Store refresh token in database
-    await this.repository.createRefreshToken({
-      userId: user.id,
-      tokenHash,
-      familyId,
-      expiresAt,
-    });
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        tier: user.tier,
-        isVerified: user.isVerified,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
-      accessToken,
-      refreshToken: rawRefreshToken,
-    };
+    return this.issueSessionTokens(user);
   }
 
   /**
@@ -457,6 +461,287 @@ export class AuthService {
     }
 
     return this.repository.revokeAllUserRefreshTokens(userId);
+  }
+  /**
+   * Issues JWT access token and rotating HttpOnly refresh token family for an active user.
+   */
+  private async issueSessionTokens(user: User): Promise<LoginResult> {
+    const accessToken = JwtService.signAccessToken({
+      userId: user.id,
+      role: user.role,
+      tier: user.tier,
+    });
+
+    const rawRefreshToken = TokenUtils.generateSecureToken();
+    const tokenHash = TokenUtils.hashToken(rawRefreshToken);
+    const familyId = randomUUID();
+    const expiresAt = new Date(Date.now() + config.REFRESH_TOKEN_EXPIRES_DAYS * 24 * 60 * 60 * 1000);
+
+    await this.repository.createRefreshToken({
+      userId: user.id,
+      tokenHash,
+      familyId,
+      expiresAt,
+    });
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        tier: user.tier,
+        isVerified: user.isVerified,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+      accessToken,
+      refreshToken: rawRefreshToken,
+    };
+  }
+
+  /**
+   * Verifies a 6-digit email OTP and immediately logs in the user.
+   */
+  public async verifyOtp(input: VerifyOtpInput): Promise<LoginResult> {
+    const email = input.email.toLowerCase().trim();
+    const otp = input.otp.trim();
+
+    // 1. Fetch latest OTP code
+    const otpRecord = await this.repository.findLatestOtpCode(email, "EMAIL_VERIFY");
+    if (!otpRecord || otpRecord.usedAt !== null || otpRecord.expiresAt < new Date()) {
+      throw new BadRequestError("Invalid or expired verification code");
+    }
+
+    // 2. Lockout check (5 attempts)
+    if (otpRecord.attempts >= 5) {
+      throw new BadRequestError("Too many incorrect attempts. Please request a new verification code.");
+    }
+
+    // 3. Compare hash
+    const inputHash = createHash("sha256").update(otp).digest("hex");
+    if (inputHash !== otpRecord.codeHash) {
+      const updated = await this.repository.incrementOtpAttempts(otpRecord.id);
+      const remaining = Math.max(0, 5 - updated.attempts);
+      throw new BadRequestError(`Invalid verification code. ${remaining} attempts remaining.`);
+    }
+
+    // 4. Mark OTP consumed and mark user verified
+    await this.repository.markOtpUsed(otpRecord.id);
+    const user = await this.repository.markUserEmailVerifiedByEmail(email);
+    if (!user) {
+      throw new BadRequestError("User account not found");
+    }
+
+    return this.issueSessionTokens(user);
+  }
+
+  /**
+   * Resends a 6-digit email verification OTP with 60-second cooldown.
+   */
+  public async resendOtp(input: ResendOtpInput): Promise<{ message: string }> {
+    const email = input.email.toLowerCase().trim();
+
+    const user = await this.repository.findByEmail(email);
+    if (!user || user.isVerified) {
+      return {
+        message: "If an unverified account exists, a new 6-digit code has been sent.",
+      };
+    }
+
+    // 60-second cooldown check against latest OTP
+    const latestOtp = await this.repository.findLatestOtpCode(email, "EMAIL_VERIFY");
+    if (latestOtp) {
+      const elapsed = Date.now() - latestOtp.createdAt.getTime();
+      if (elapsed < 60000) {
+        const waitSec = Math.ceil((60000 - elapsed) / 1000);
+        throw new BadRequestError(`Please wait ${waitSec} seconds before requesting a new code.`);
+      }
+    }
+
+    // Invalidate prior unused OTPs
+    await this.repository.invalidatePriorOtps(email, "EMAIL_VERIFY");
+
+    // Generate fresh 6-digit code
+    const otp = randomInt(100000, 1000000).toString();
+    const codeHash = createHash("sha256").update(otp).digest("hex");
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await this.repository.createOtpCode({
+      email,
+      codeHash,
+      purpose: "EMAIL_VERIFY",
+      expiresAt,
+    });
+
+    await emailService.sendOtpEmail({
+      email,
+      name: user.name,
+      otp,
+      purpose: "EMAIL_VERIFY",
+    });
+
+    return {
+      message: "A new 6-digit verification code has been sent to your email.",
+    };
+  }
+
+  /**
+   * Initiates forgot-password flow. Always returns generic success to prevent email enumeration.
+   */
+  public async forgotPassword(input: ForgotPasswordInput): Promise<{ message: string }> {
+    const email = input.email.toLowerCase().trim();
+    const user = await this.repository.findByEmail(email);
+
+    const genericResponse = {
+      message: "If an account exists with this email, a 6-digit reset code has been sent.",
+    };
+
+    if (!user) {
+      return genericResponse;
+    }
+
+    // Check 60-second cooldown
+    const latestOtp = await this.repository.findLatestOtpCode(email, "PASSWORD_RESET");
+    if (latestOtp) {
+      const elapsed = Date.now() - latestOtp.createdAt.getTime();
+      if (elapsed < 60000) {
+        return genericResponse;
+      }
+    }
+
+    // Invalidate prior unused password reset OTPs
+    await this.repository.invalidatePriorOtps(email, "PASSWORD_RESET");
+
+    // Generate fresh 6-digit code
+    const otp = randomInt(100000, 1000000).toString();
+    const codeHash = createHash("sha256").update(otp).digest("hex");
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await this.repository.createOtpCode({
+      email,
+      codeHash,
+      purpose: "PASSWORD_RESET",
+      expiresAt,
+    });
+
+    await emailService.sendOtpEmail({
+      email,
+      name: user.name,
+      otp,
+      purpose: "PASSWORD_RESET",
+    });
+
+    return genericResponse;
+  }
+
+  /**
+   * Resets user password using a verified 6-digit OTP and revokes active sessions.
+   */
+  public async resetPassword(input: ResetPasswordInput): Promise<{ message: string }> {
+    const email = input.email.toLowerCase().trim();
+    const otp = input.otp.trim();
+
+    const user = await this.repository.findByEmail(email);
+    if (!user) {
+      throw new BadRequestError("Invalid or expired reset code");
+    }
+
+    const otpRecord = await this.repository.findLatestOtpCode(email, "PASSWORD_RESET");
+    if (!otpRecord || otpRecord.usedAt !== null || otpRecord.expiresAt < new Date()) {
+      throw new BadRequestError("Invalid or expired reset code");
+    }
+
+    if (otpRecord.attempts >= 5) {
+      throw new BadRequestError("Too many incorrect attempts. Please request a new reset code.");
+    }
+
+    const inputHash = createHash("sha256").update(otp).digest("hex");
+    if (inputHash !== otpRecord.codeHash) {
+      const updated = await this.repository.incrementOtpAttempts(otpRecord.id);
+      const remaining = Math.max(0, 5 - updated.attempts);
+      throw new BadRequestError(`Invalid reset code. ${remaining} attempts remaining.`);
+    }
+
+    // Valid OTP: consume it
+    await this.repository.markOtpUsed(otpRecord.id);
+
+    // Hash new password and update
+    const newPasswordHash = await PasswordService.hashPassword(input.newPassword);
+    await this.repository.updateUserPassword(user.id, newPasswordHash);
+
+    // Revoke all existing sessions for security
+    await this.repository.revokeAllUserRefreshTokens(user.id);
+
+    return {
+      message: "Password has been successfully reset. Please log in with your new password.",
+    };
+  }
+
+  /**
+   * Verifies Google OAuth credential and logs in or registers user.
+   */
+  public async googleAuth(input: GoogleAuthInput): Promise<LoginResult> {
+    const payload = await this.verifyGoogleCredential(input.credential);
+
+    let user = await this.repository.findByGoogleId(payload.sub);
+    if (!user) {
+      user = await this.repository.findByEmail(payload.email);
+      if (user) {
+        user = await this.repository.linkGoogleToUser(user.id, payload.sub);
+      } else {
+        user = await this.repository.createGoogleUser({
+          email: payload.email,
+          name: payload.name,
+          googleId: payload.sub,
+        });
+      }
+    }
+
+    return this.issueSessionTokens(user);
+  }
+
+  /**
+   * Helper to verify Google ID token with Google API or mock bypass for tests.
+   */
+  private async verifyGoogleCredential(credential: string): Promise<{ sub: string; email: string; name: string }> {
+    // Deterministic test / dev bypass
+    if (
+      config.NODE_ENV !== "production" &&
+      (credential.startsWith("mock-google-token-") || credential.startsWith("test-google-token-"))
+    ) {
+      const email = credential.replace(/^(mock|test)-google-token-/, "");
+      return {
+        sub: `google-sub-${email}`,
+        email: email.toLowerCase(),
+        name: "Google Test User",
+      };
+    }
+
+    const clientId = config.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
+    if (!clientId) {
+      throw new ServiceUnavailableError("Google OAuth is not configured on this server");
+    }
+
+    try {
+      const client = new OAuth2Client(clientId);
+      const ticket = await client.verifyIdToken({
+        idToken: credential,
+        audience: clientId,
+      });
+      const payload = ticket.getPayload();
+      if (!payload || !payload.email || !payload.sub) {
+        throw new UnauthorizedError("Invalid Google credential token payload");
+      }
+      return {
+        sub: payload.sub,
+        email: payload.email.toLowerCase(),
+        name: payload.name || "Google User",
+      };
+    } catch (err: any) {
+      logger.error({ err }, "Google OAuth token verification failed");
+      throw new UnauthorizedError("Invalid or expired Google credential");
+    }
   }
 }
 
