@@ -1,8 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { envSchema, type Env } from "./env.schema.js";
 
-// Load environment variables from .env file if present
-dotenv.config();
+// Resolve apps/api/.env reliably regardless of current working directory (e.g. monorepo root vs apps/api)
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const apiEnvPath = path.resolve(__dirname, "../../../.env");
+
+if (process.env.NODE_ENV !== "test") {
+  if (fs.existsSync(apiEnvPath)) {
+    dotenv.config({ path: apiEnvPath });
+  }
+  // Also load cwd .env for any variables not already set
+  dotenv.config();
+}
 
 export interface ValidationIssue {
   path?: Array<string | number | symbol>;

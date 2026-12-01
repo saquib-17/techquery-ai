@@ -105,12 +105,19 @@ export class AuthService {
 
       // Send 6-digit OTP email
       if (this.mailService.sendOtpEmail) {
-        await this.mailService.sendOtpEmail({
-          email: user.email,
-          name: user.name,
-          otp,
-          purpose: "EMAIL_VERIFY",
-        });
+        try {
+          await this.mailService.sendOtpEmail({
+            email: user.email,
+            name: user.name,
+            otp,
+            purpose: "EMAIL_VERIFY",
+          });
+        } catch (emailErr: any) {
+          await this.cleanupFailedRegistration(createdUserId);
+          throw new ServiceUnavailableError(
+            `Unable to deliver verification email: ${emailErr?.message || "Email transport failed"}`
+          );
+        }
       }
 
       // 7. Send legacy verification email via abstraction (for backwards-compatibility)
@@ -576,12 +583,18 @@ export class AuthService {
     });
 
     if (this.mailService.sendOtpEmail) {
-      await this.mailService.sendOtpEmail({
-        email,
-        name: user.name,
-        otp,
-        purpose: "EMAIL_VERIFY",
-      });
+      try {
+        await this.mailService.sendOtpEmail({
+          email,
+          name: user.name,
+          otp,
+          purpose: "EMAIL_VERIFY",
+        });
+      } catch (emailErr: any) {
+        throw new ServiceUnavailableError(
+          `Unable to deliver verification email: ${emailErr?.message || "Email transport failed"}`
+        );
+      }
     }
 
     return {
@@ -629,12 +642,18 @@ export class AuthService {
     });
 
     if (this.mailService.sendOtpEmail) {
-      await this.mailService.sendOtpEmail({
-        email,
-        name: user.name,
-        otp,
-        purpose: "PASSWORD_RESET",
-      });
+      try {
+        await this.mailService.sendOtpEmail({
+          email,
+          name: user.name,
+          otp,
+          purpose: "PASSWORD_RESET",
+        });
+      } catch (emailErr: any) {
+        throw new ServiceUnavailableError(
+          `Unable to deliver password reset email: ${emailErr?.message || "Email transport failed"}`
+        );
+      }
     }
 
     return genericResponse;

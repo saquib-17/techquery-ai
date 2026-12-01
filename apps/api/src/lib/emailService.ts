@@ -27,6 +27,7 @@ export interface SendOtpEmailParams {
 export interface EmailSendResult {
   delivered: boolean;
   provider: "smtp" | "resend" | "console" | "none";
+  messageId?: string;
   error?: string;
 }
 
@@ -36,14 +37,42 @@ export interface IEmailService {
   isDeliveryAvailable(): boolean;
 }
 
+let hasLoggedStartupTransport = false;
+
 export class EmailService implements IEmailService {
   private getSmtpCredentials() {
-    const smtpUser = process.env.SMTP_USER ?? config.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS ?? config.SMTP_PASS;
-    const smtpHost = process.env.SMTP_HOST ?? config.SMTP_HOST ?? "smtp.gmail.com";
+    const smtpUser = (process.env.SMTP_USER ?? config.SMTP_USER)?.trim() || undefined;
+    const rawPass = process.env.SMTP_PASS ?? config.SMTP_PASS;
+    const smtpPass = rawPass ? rawPass.replace(/\s+/g, "") : undefined;
+    const smtpHost = (process.env.SMTP_HOST ?? config.SMTP_HOST ?? "smtp.gmail.com").trim();
     const smtpPortRaw = process.env.SMTP_PORT ?? config.SMTP_PORT ?? 465;
     const smtpPort = Number(smtpPortRaw) || 465;
     return { smtpHost, smtpPort, smtpUser, smtpPass };
+  }
+
+  private getResendApiKey(): string | undefined {
+    return (process.env.RESEND_API_KEY ?? config.RESEND_API_KEY)?.trim() || undefined;
+  }
+
+  /**
+   * Logs the active email transport mode once on server startup.
+   */
+  public logStartupTransport(force = false): void {
+    if (hasLoggedStartupTransport && !force) return;
+    hasLoggedStartupTransport = true;
+
+    const { smtpUser, smtpPass } = this.getSmtpCredentials();
+    const resendApiKey = this.getResendApiKey();
+
+    if (smtpUser && smtpPass) {
+      logger.info(`[emailService] Active transport: Nodemailer SMTP (${smtpUser})`);
+    } else if (resendApiKey) {
+      logger.info(`[emailService] Active transport: Resend HTTPS API`);
+    } else {
+      logger.warn(
+        `[emailService] WARNING: No SMTP_USER or RESEND_API_KEY configured — running in DEV console fallback mode`
+      );
+    }
   }
 
   /**
@@ -55,7 +84,7 @@ export class EmailService implements IEmailService {
       return true;
     }
     const { smtpUser, smtpPass } = this.getSmtpCredentials();
-    const resendApiKey = process.env.RESEND_API_KEY ?? config.RESEND_API_KEY;
+    const resendApiKey = this.getResendApiKey();
     return Boolean((smtpUser && smtpPass) || resendApiKey);
   }
 
@@ -169,15 +198,14 @@ export class EmailService implements IEmailService {
   /**
    * Dispatches an OTP email via:
    * 1. Primary — Nodemailer SMTP (Gmail SMTP default)
-   * 2. Secondary — Resend REST API
-   * 3. Fallback — Dev/Test Console
+   * 2. Secondary — Resend HTTPS API
+   * 3. Fallback — Dev/Test Console (only when neither SMTP nor Resend is configured)
    */
   public async sendOtpEmail(params: SendOtpEmailParams): Promise<EmailSendResult> {
     const { subject, html } = this.generateHtmlTemplate(params);
     const to = params.email;
-    const nodeEnv = process.env.NODE_ENV ?? config.NODE_ENV;
     const { smtpHost, smtpPort, smtpUser, smtpPass } = this.getSmtpCredentials();
-    const resendApiKey = process.env.RESEND_API_KEY ?? config.RESEND_API_KEY;
+    const resendApiKey = this.getResendApiKey();
 
     // 1. Primary — Nodemailer SMTP
     if (smtpUser && smtpPass) {
@@ -193,7 +221,7 @@ export class EmailService implements IEmailService {
           },
         });
 
-        await transporter.sendMail({
+        const info = await transporter.sendMail({
           from: smtpFrom,
           to,
           subject,
@@ -201,28 +229,26 @@ export class EmailService implements IEmailService {
         });
 
         logger.info(
-          { email: to, purpose: params.purpose, host: smtpHost, port: smtpPort },
-          `[emailService] Sent ${params.purpose} OTP to ${to} via Nodemailer SMTP`
+          { email: to, purpose: params.purpose, host: smtpHost, port: smtpPort, messageId: info?.messageId },
+          `[emailService] Delivered ${params.purpose} OTP to ${to} via Nodemailer`
         );
-        return { delivered: true, provider: "smtp" };
+        return { delivered: true, provider: "smtp", messageId: info?.messageId };
       } catch (err: any) {
+        const message = err?.message || "Unknown SMTP error";
         logger.error(
           { err, email: to, purpose: params.purpose, host: smtpHost, port: smtpPort },
-          `[emailService] Nodemailer SMTP delivery failed for ${to}: ${err?.message || "Unknown SMTP error"}`
+          `[emailService] Nodemailer SMTP error for ${to}: ${message}`
         );
-        if (nodeEnv !== "production") {
-          this.logDevEmail(params);
-          return { delivered: true, provider: "console" };
-        }
-        return { delivered: false, provider: "smtp", error: err?.message || "SMTP delivery failed" };
+        throw new Error(`Email delivery failed via Nodemailer SMTP (${smtpHost}:${smtpPort}): ${message}`);
       }
     }
 
-    // 2. Secondary — Resend REST API
+    // 2. Secondary — Resend HTTPS API
     if (resendApiKey) {
       const resendFrom = process.env.EMAIL_FROM || config.EMAIL_FROM || "TechQuery AI <onboarding@resend.dev>";
+      let response: Response;
       try {
-        const response = await fetch("https://api.resend.com/emails", {
+        response = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${resendApiKey}`,
@@ -235,33 +261,43 @@ export class EmailService implements IEmailService {
             html,
           }),
         });
-
-        if (!response.ok) {
-          const errorData = await response.text();
-          logger.error(
-            { status: response.status, statusText: response.statusText, errorData, email: to, purpose: params.purpose },
-            `[emailService] Resend API error (${response.status} ${response.statusText}): ${errorData}`
-          );
-          if (nodeEnv !== "production") {
-            this.logDevEmail(params);
-            return { delivered: true, provider: "console" };
-          }
-          return { delivered: false, provider: "resend", error: errorData };
-        }
-
-        logger.info({ email: to, purpose: params.purpose }, `[emailService] Sent ${params.purpose} OTP to ${to} via Resend API`);
-        return { delivered: true, provider: "resend" };
       } catch (err: any) {
-        logger.error({ err, email: to, purpose: params.purpose }, `[emailService] Resend API network failure: ${err?.message}`);
-        if (nodeEnv !== "production") {
-          this.logDevEmail(params);
-          return { delivered: true, provider: "console" };
-        }
-        return { delivered: false, provider: "resend", error: err?.message };
+        const message = err?.message || "Network error";
+        logger.error(
+          { err, email: to, purpose: params.purpose },
+          `[emailService] Resend API network error: ${message}`
+        );
+        throw new Error(`Email delivery failed via Resend HTTPS API: ${message}`);
       }
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        logger.error(
+          { status: response.status, errorText, email: to, purpose: params.purpose },
+          `[emailService] Resend API error (${response.status}): ${errorText}`
+        );
+        throw new Error(`Resend API error (${response.status}): ${errorText}`);
+      }
+
+      let messageId: string | undefined;
+      try {
+        const bodyText = await response.text();
+        if (bodyText) {
+          const parsed = JSON.parse(bodyText) as { id?: string };
+          messageId = parsed?.id;
+        }
+      } catch {
+        // Non-JSON success body is acceptable
+      }
+
+      logger.info(
+        { email: to, purpose: params.purpose, messageId },
+        `[emailService] Delivered ${params.purpose} OTP to ${to} via Resend HTTPS API`
+      );
+      return { delivered: true, provider: "resend", messageId };
     }
 
-    // 3. Fallback — Dev / Test Console
+    // 3. Fallback — Dev / Test Console (ONLY when neither SMTP nor Resend is configured)
     this.logDevEmail(params);
     return { delivered: true, provider: "console" };
   }

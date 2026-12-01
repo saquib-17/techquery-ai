@@ -294,4 +294,42 @@ describe("OAuth 2.0 & 6-Digit OTP Auth Flows (Phase V3.1)", () => {
     expect(updatedUser?.authProvider).toBe("HYBRID");
     expect(updatedUser?.googleId).toBe("google-sub-existing@example.com");
   });
+
+  it("9. register rolls back user creation and returns 503 with descriptive message when OTP email delivery throws", async () => {
+    const mockFailingOtpMailService = {
+      isDeliveryAvailable: () => true,
+      sendVerificationEmail: async () => ({ delivered: true, provider: "console" as const }),
+      sendOtpEmail: async () => {
+        throw new Error("Resend API error (403): Domain not verified");
+      },
+    };
+
+    const { AuthService } = await import("../../src/modules/auth/auth.service.js");
+    const { AuthController } = await import("../../src/modules/auth/auth.controller.js");
+    const { authRepository } = await import("../../src/modules/auth/auth.repository.js");
+    const { Router } = await import("express");
+
+    const customAuthService = new AuthService(authRepository, mockFailingOtpMailService);
+    const customAuthController = new AuthController(customAuthService);
+
+    const customRouter = Router();
+    customRouter.post("/api/v1/auth-otp-fail/register", customAuthController.register);
+    const testApp = createApp(customRouter);
+
+    const res = await request(testApp)
+      .post("/api/v1/auth-otp-fail/register")
+      .send({
+        name: "Rollback User",
+        email: "otpfail@example.com",
+        password: "StrongPassword123!",
+      });
+
+    expect(res.status).toBe(503);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe("SERVICE_UNAVAILABLE");
+    expect(res.body.error.message).toContain("Resend API error (403): Domain not verified");
+
+    const userInDb = await prisma.user.findUnique({ where: { email: "otpfail@example.com" } });
+    expect(userInDb).toBeNull();
+  });
 });

@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import { config } from "./core/config/index.js";
 import { logger } from "./core/logger/index.js";
 import { connectDatabase, disconnectDatabase } from "./core/database/index.js";
+import { emailService } from "./lib/emailService.js";
 import { APP_NAME, API_VERSION } from "@techquery/shared";
 
 let server: Server | null = null;
@@ -54,6 +55,9 @@ export const startServer = async (): Promise<Server> => {
   try {
     // 1. Verify and establish database connectivity
     await connectDatabase();
+
+    // 1b. Log active transactional email transport
+    emailService.logStartupTransport();
 
     // 2. Initialize Express application
     const app = createApp();

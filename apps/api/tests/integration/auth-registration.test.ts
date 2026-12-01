@@ -4,7 +4,7 @@ import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/core/database/index.js";
 import { assertTestDatabase, cleanTestDatabase } from "../helpers/test-db.js";
 import { EmailVerificationTokenService } from "../../src/core/security/token.service.js";
-import { EmailService } from "../../src/core/email/email.service.js";
+import { EmailService } from "../../src/lib/emailService.js";
 
 describe("Authentication & Email Verification API Integration Tests (Phase B2)", () => {
   const app = createApp();
