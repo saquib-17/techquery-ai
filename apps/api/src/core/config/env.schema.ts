@@ -70,9 +70,9 @@ export const envSchema = z
     JUDGE0_API_KEY: z.string().optional(),
     GOOGLE_CLIENT_ID: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
-    EMAIL_FROM: z.string().default("TechQuery AI <onboarding@resend.dev>"),
-    SMTP_HOST: z.string().optional(),
-    SMTP_PORT: z.coerce.number().optional(),
+    EMAIL_FROM: z.string().optional(),
+    SMTP_HOST: z.string().default("smtp.gmail.com"),
+    SMTP_PORT: z.coerce.number().int().positive().default(465),
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
   })
@@ -80,9 +80,13 @@ export const envSchema = z
     // If LOG_LEVEL is not explicitly provided, choose based on NODE_ENV
     const effectiveLogLevel =
       data.LOG_LEVEL ?? (data.NODE_ENV === "development" ? "debug" : "info");
+    const effectiveEmailFrom =
+      data.EMAIL_FROM ||
+      (data.SMTP_USER ? `TechQuery AI <${data.SMTP_USER}>` : undefined);
     return {
       ...data,
       LOG_LEVEL: effectiveLogLevel,
+      EMAIL_FROM: effectiveEmailFrom,
     };
   });
 

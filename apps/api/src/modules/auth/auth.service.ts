@@ -2,8 +2,7 @@ import { authRepository, AuthRepository } from "./auth.repository.js";
 import { PasswordService } from "../../core/security/password.service.js";
 import { EmailVerificationTokenService, TokenUtils } from "../../core/security/token.service.js";
 import { JwtService } from "../../core/security/jwt.service.js";
-import type { IEmailService } from "../../core/email/email.service.js";
-import { emailService } from "../../lib/emailService.js";
+import { emailService, type IEmailService } from "../../lib/emailService.js";
 import { ConflictError, BadRequestError, UnauthorizedError, ServiceUnavailableError } from "../../core/errors/AppError.js";
 import { config } from "../../core/config/index.js";
 import { logger } from "../../core/logger/index.js";
@@ -105,12 +104,14 @@ export class AuthService {
       });
 
       // Send 6-digit OTP email
-      await emailService.sendOtpEmail({
-        email: user.email,
-        name: user.name,
-        otp,
-        purpose: "EMAIL_VERIFY",
-      });
+      if (this.mailService.sendOtpEmail) {
+        await this.mailService.sendOtpEmail({
+          email: user.email,
+          name: user.name,
+          otp,
+          purpose: "EMAIL_VERIFY",
+        });
+      }
 
       // 7. Send legacy verification email via abstraction (for backwards-compatibility)
       const deliveryResult = await this.mailService.sendVerificationEmail({
@@ -574,12 +575,14 @@ export class AuthService {
       expiresAt,
     });
 
-    await emailService.sendOtpEmail({
-      email,
-      name: user.name,
-      otp,
-      purpose: "EMAIL_VERIFY",
-    });
+    if (this.mailService.sendOtpEmail) {
+      await this.mailService.sendOtpEmail({
+        email,
+        name: user.name,
+        otp,
+        purpose: "EMAIL_VERIFY",
+      });
+    }
 
     return {
       message: "A new 6-digit verification code has been sent to your email.",
@@ -625,12 +628,14 @@ export class AuthService {
       expiresAt,
     });
 
-    await emailService.sendOtpEmail({
-      email,
-      name: user.name,
-      otp,
-      purpose: "PASSWORD_RESET",
-    });
+    if (this.mailService.sendOtpEmail) {
+      await this.mailService.sendOtpEmail({
+        email,
+        name: user.name,
+        otp,
+        purpose: "PASSWORD_RESET",
+      });
+    }
 
     return genericResponse;
   }

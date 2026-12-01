@@ -34,6 +34,20 @@ describe("Environment Configuration Unit Tests", () => {
     expect(defaults.LOG_LEVEL).toBe("debug");
     expect(defaults.FRONTEND_URL).toBe("http://localhost:5173");
     expect(defaults.DATABASE_URL).toBeDefined();
+    expect(defaults.SMTP_HOST).toBe("smtp.gmail.com");
+    expect(defaults.SMTP_PORT).toBe(465);
+  });
+
+  it("should derive default EMAIL_FROM from SMTP_USER when EMAIL_FROM is omitted", () => {
+    const parsed = validateEnv({
+      SMTP_USER: "techquery.mailer@gmail.com",
+      SMTP_PASS: "abcd1234efgh5678",
+      SMTP_PORT: "587",
+    });
+
+    expect(parsed.SMTP_HOST).toBe("smtp.gmail.com");
+    expect(parsed.SMTP_PORT).toBe(587);
+    expect(parsed.EMAIL_FROM).toBe("TechQuery AI <techquery.mailer@gmail.com>");
   });
 
   it("should reject invalid PORT values (> 65535, negative, non-numeric)", () => {
