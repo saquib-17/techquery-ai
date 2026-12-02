@@ -15,20 +15,89 @@ export function GoogleSignInButton({ disabled }: GoogleSignInButtonProps) {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = React.useState(false);
 
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+  const initializedClientIdRef = React.useRef<string | null>(null);
+
+  const handleCredentialResponse = React.useCallback(
+    async (response: { credential?: string }) => {
+      if (!response.credential) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const user = await googleAuth(response.credential);
+        toast({
+          title: `Welcome, ${user.name}`,
+          description: "Signed in with Google successfully.",
+          variant: "success",
+        });
+        navigate("/dashboard", { replace: true });
+      } catch (err: any) {
+        toast({
+          title: "Google Sign-In Failed",
+          description:
+            err instanceof ApiClientError
+              ? err.message
+              : "Unable to authenticate with Google. Please try again.",
+          variant: "error",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [googleAuth, navigate, toast]
+  );
+
+  const callbackRef = React.useRef(handleCredentialResponse);
+  React.useEffect(() => {
+    callbackRef.current = handleCredentialResponse;
+  }, [handleCredentialResponse]);
+
+  const ensureGsiInitialized = React.useCallback((): boolean => {
+    if (!googleClientId || typeof window === "undefined") return false;
+    const google = (window as any).google;
+    if (!google?.accounts?.id) return false;
+
+    if (initializedClientIdRef.current !== googleClientId) {
+      google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: (response: { credential?: string }) => {
+          void callbackRef.current(response);
+        },
+        use_fedcm_for_prompt: true,
+      });
+      initializedClientIdRef.current = googleClientId;
+    }
+    return true;
+  }, [googleClientId]);
 
   React.useEffect(() => {
     if (!googleClientId) return;
 
-    if (!document.getElementById("google-gsi-script")) {
-      const script = document.createElement("script");
+    if (ensureGsiInitialized()) return;
+
+    let script = document.getElementById("google-gsi-script") as HTMLScriptElement | null;
+    const onLoad = () => {
+      ensureGsiInitialized();
+    };
+
+    if (!script) {
+      script = document.createElement("script");
       script.id = "google-gsi-script";
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
       script.defer = true;
+      script.addEventListener("load", onLoad);
       document.body.appendChild(script);
+    } else {
+      script.addEventListener("load", onLoad);
     }
-  }, [googleClientId]);
+
+    return () => {
+      script?.removeEventListener("load", onLoad);
+    };
+  }, [googleClientId, ensureGsiInitialized]);
 
   const handleGoogleClick = async () => {
     // If client ID is not configured, display a clear setup hint
@@ -43,48 +112,31 @@ export function GoogleSignInButton({ disabled }: GoogleSignInButtonProps) {
 
     setIsLoading(true);
     try {
-      if (typeof window !== "undefined" && (window as any).google?.accounts?.id) {
+      if (ensureGsiInitialized()) {
         const google = (window as any).google;
-        google.accounts.id.initialize({
-          client_id: googleClientId,
-          callback: async (response: { credential?: string }) => {
-            if (response.credential) {
-              try {
-                const user = await googleAuth(response.credential);
-                toast({
-                  title: `Welcome, ${user.name}`,
-                  description: "Signed in with Google successfully.",
-                  variant: "success",
-                });
-                navigate("/dashboard", { replace: true });
-              } catch (err: any) {
-                toast({
-                  title: "Google Sign-In Failed",
-                  description:
-                    err instanceof ApiClientError
-                      ? err.message
-                      : "Unable to authenticate with Google. Please try again.",
-                  variant: "error",
-                });
-              } finally {
-                setIsLoading(false);
-              }
-            } else {
-              setIsLoading(false);
-            }
-          },
-        });
-
         google.accounts.id.prompt((notification: any) => {
+          if (notification?.isDismissedMoment?.()) {
+            setIsLoading(false);
+            return;
+          }
           if (notification?.isNotDisplayed?.() || notification?.isSkippedMoment?.()) {
             setIsLoading(false);
+            const reason =
+              notification?.getNotDisplayedReason?.() ||
+              notification?.getSkippedReason?.() ||
+              "prompt_suppressed";
+            toast({
+              title: "Google Prompt Unavailable",
+              description: `Browser suppressed Google One Tap (${reason}). Ensure popups/third-party sign-in are allowed for this origin.`,
+              variant: "info",
+            });
           }
         });
       } else {
         setIsLoading(false);
         toast({
           title: "Google Services Initializing",
-          description: "Google Sign-In is initializing. Please try again in a moment.",
+          description: "Google Sign-In script is still loading. Please try again in a moment.",
           variant: "info",
         });
       }

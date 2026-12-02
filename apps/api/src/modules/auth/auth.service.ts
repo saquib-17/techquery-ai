@@ -742,7 +742,7 @@ export class AuthService {
       };
     }
 
-    const clientId = config.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
+    const clientId = (config.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID)?.trim();
     if (!clientId) {
       throw new ServiceUnavailableError("Google OAuth is not configured on this server");
     }
@@ -757,12 +757,18 @@ export class AuthService {
       if (!payload || !payload.email || !payload.sub) {
         throw new UnauthorizedError("Invalid Google credential token payload");
       }
+      if (payload.email_verified === false) {
+        throw new UnauthorizedError("Google account email is not verified");
+      }
       return {
         sub: payload.sub,
         email: payload.email.toLowerCase(),
         name: payload.name || "Google User",
       };
     } catch (err: any) {
+      if (err instanceof UnauthorizedError) {
+        throw err;
+      }
       logger.error({ err }, "Google OAuth token verification failed");
       throw new UnauthorizedError("Invalid or expired Google credential");
     }

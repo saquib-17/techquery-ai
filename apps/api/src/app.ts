@@ -32,8 +32,12 @@ import { aiTutorRoutes } from "./modules/ai-tutor/aiTutor.routes.js";
 export const createApp = (customRouter?: Router): Application => {
   const app: Application = express();
 
-  // 1. Helmet Security Headers
-  app.use(helmet());
+  // 1. Helmet Security Headers (allow Google Sign-In popup/FedCM opener messaging)
+  app.use(
+    helmet({
+      crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    })
+  );
 
   // 2. Strict CORS Configuration (validated FRONTEND_URL only, no wildcards)
   const corsOptions: CorsOptions = {
