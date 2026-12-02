@@ -34,10 +34,20 @@ export interface EmailSendResult {
 export interface IEmailService {
   sendVerificationEmail(params: SendVerificationEmailParams): Promise<EmailDeliveryResult>;
   sendOtpEmail?(params: SendOtpEmailParams): Promise<EmailSendResult>;
+  sendWelcomeEmail?(toEmail: string, userName: string): Promise<EmailSendResult>;
   isDeliveryAvailable(): boolean;
 }
 
 let hasLoggedStartupTransport = false;
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export class EmailService implements IEmailService {
   private getSmtpCredentials() {
@@ -105,7 +115,7 @@ export class EmailService implements IEmailService {
   }
 
   /**
-   * Generates a styled Obsidian Precision dark HTML email template.
+   * Generates a styled Obsidian Precision dark HTML email template for OTPs.
    */
   private generateHtmlTemplate(params: SendOtpEmailParams): { subject: string; html: string } {
     const isVerification = params.purpose === "EMAIL_VERIFY";
@@ -196,14 +206,91 @@ export class EmailService implements IEmailService {
   }
 
   /**
-   * Dispatches an OTP email via:
+   * Generates a clean, minimalist Obsidian Precision welcome email template.
+   */
+  private generateWelcomeTemplate(userName: string): { subject: string; html: string } {
+    const safeName = escapeHtml(userName.trim() || "Candidate");
+    const subject = "Welcome to TechQuery AI — Registration Successful";
+    const dashboardUrl = `${config.FRONTEND_URL}/dashboard`;
+
+    const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${subject}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #0F0F11; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #EDEDED;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #0F0F11; padding: 40px 16px;">
+    <tr>
+      <td align="center">
+        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 520px; background-color: #151518; border: 1px solid #242429; border-radius: 12px; overflow: hidden; padding: 36px 32px;">
+          <tr>
+            <td align="center" style="padding-bottom: 24px;">
+              <table border="0" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; width: 36px; height: 36px; text-align: center; vertical-align: middle;">
+                    <span style="color: #10B981; font-size: 20px; font-weight: bold;">TQ</span>
+                  </td>
+                  <td style="padding-left: 12px;">
+                    <span style="font-size: 18px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.5px;">TechQuery AI</span>
+                    <span style="display: block; font-size: 9px; font-family: monospace; letter-spacing: 1.5px; color: #10B981; text-transform: uppercase;">Interview Studio</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding-bottom: 12px;">
+              <h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.3px;">Welcome to TechQuery AI, ${safeName}!</h1>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding-bottom: 24px; color: #A1A1AA; font-size: 14px; line-height: 1.6;">
+              Your registration is confirmed and your account is active. You now have full access to your 360&deg; placement workbench &mdash; DSA practice, coding arena, CS &amp; HR prep, ATS resume audits, adaptive roadmaps, and your 1-on-1 AI Mentor.
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding-bottom: 28px; border-bottom: 1px solid #242429;">
+              <a href="${dashboardUrl}" style="display: inline-block; background-color: #10B981; color: #09130F; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 8px;">Open Workbench</a>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding-top: 24px; color: #52525B; font-size: 11px;">
+              &copy; ${new Date().getFullYear()} TechQuery AI. Zero-cost AI Interview Simulation &amp; Placement Platform.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+    `.trim();
+
+    return { subject, html };
+  }
+
+  /**
+   * Shared email transport dispatcher:
    * 1. Primary — Nodemailer SMTP (Gmail SMTP default)
    * 2. Secondary — Resend HTTPS API
    * 3. Fallback — Dev/Test Console (only when neither SMTP nor Resend is configured)
    */
-  public async sendOtpEmail(params: SendOtpEmailParams): Promise<EmailSendResult> {
-    const { subject, html } = this.generateHtmlTemplate(params);
-    const to = params.email;
+  private async dispatchEmail(params: {
+    to: string;
+    subject: string;
+    html: string;
+    logLabel: string;
+    logMeta: Record<string, unknown>;
+    devFallbackMessage: string;
+  }): Promise<EmailSendResult> {
+    const { to, subject, html, logLabel, logMeta, devFallbackMessage } = params;
     const { smtpHost, smtpPort, smtpUser, smtpPass } = this.getSmtpCredentials();
     const resendApiKey = this.getResendApiKey();
 
@@ -229,14 +316,14 @@ export class EmailService implements IEmailService {
         });
 
         logger.info(
-          { email: to, purpose: params.purpose, host: smtpHost, port: smtpPort, messageId: info?.messageId },
-          `[emailService] Delivered ${params.purpose} OTP to ${to} via Nodemailer`
+          { email: to, ...logMeta, host: smtpHost, port: smtpPort, messageId: info?.messageId },
+          `[emailService] Delivered ${logLabel} to ${to} via Nodemailer`
         );
         return { delivered: true, provider: "smtp", messageId: info?.messageId };
       } catch (err: any) {
         const message = err?.message || "Unknown SMTP error";
         logger.error(
-          { err, email: to, purpose: params.purpose, host: smtpHost, port: smtpPort },
+          { err, email: to, ...logMeta, host: smtpHost, port: smtpPort },
           `[emailService] Nodemailer SMTP error for ${to}: ${message}`
         );
         throw new Error(`Email delivery failed via Nodemailer SMTP (${smtpHost}:${smtpPort}): ${message}`);
@@ -264,7 +351,7 @@ export class EmailService implements IEmailService {
       } catch (err: any) {
         const message = err?.message || "Network error";
         logger.error(
-          { err, email: to, purpose: params.purpose },
+          { err, email: to, ...logMeta },
           `[emailService] Resend API network error: ${message}`
         );
         throw new Error(`Email delivery failed via Resend HTTPS API: ${message}`);
@@ -273,7 +360,7 @@ export class EmailService implements IEmailService {
       if (!response.ok) {
         const errorText = await response.text();
         logger.error(
-          { status: response.status, errorText, email: to, purpose: params.purpose },
+          { status: response.status, errorText, email: to, ...logMeta },
           `[emailService] Resend API error (${response.status}): ${errorText}`
         );
         throw new Error(`Resend API error (${response.status}): ${errorText}`);
@@ -291,23 +378,49 @@ export class EmailService implements IEmailService {
       }
 
       logger.info(
-        { email: to, purpose: params.purpose, messageId },
-        `[emailService] Delivered ${params.purpose} OTP to ${to} via Resend HTTPS API`
+        { email: to, ...logMeta, messageId },
+        `[emailService] Delivered ${logLabel} to ${to} via Resend HTTPS API`
       );
       return { delivered: true, provider: "resend", messageId };
     }
 
     // 3. Fallback — Dev / Test Console (ONLY when neither SMTP nor Resend is configured)
-    this.logDevEmail(params);
+    logger.info({ email: to, ...logMeta }, devFallbackMessage);
     return { delivered: true, provider: "console" };
   }
 
-  private logDevEmail(params: SendOtpEmailParams): void {
-    logger.info(
-      { email: params.email, purpose: params.purpose, otp: params.otp },
-      `[DEV-EMAIL] To: ${params.email} | Purpose: ${params.purpose} | OTP: ${params.otp}`
-    );
+  /**
+   * Dispatches a 6-digit OTP email.
+   */
+  public async sendOtpEmail(params: SendOtpEmailParams): Promise<EmailSendResult> {
+    const { subject, html } = this.generateHtmlTemplate(params);
+    return this.dispatchEmail({
+      to: params.email,
+      subject,
+      html,
+      logLabel: `${params.purpose} OTP`,
+      logMeta: { purpose: params.purpose, otp: params.otp },
+      devFallbackMessage: `[DEV-EMAIL] To: ${params.email} | Purpose: ${params.purpose} | OTP: ${params.otp}`,
+    });
+  }
+
+  /**
+   * Sends a one-time Registration Successful / Welcome email upon initial account creation.
+   */
+  public async sendWelcomeEmail(toEmail: string, userName: string): Promise<EmailSendResult> {
+    const { subject, html } = this.generateWelcomeTemplate(userName);
+    return this.dispatchEmail({
+      to: toEmail,
+      subject,
+      html,
+      logLabel: "WELCOME email",
+      logMeta: { purpose: "WELCOME", name: userName },
+      devFallbackMessage: `[DEV-EMAIL] To: ${toEmail} | Purpose: WELCOME | Name: ${userName}`,
+    });
   }
 }
 
 export const emailService = new EmailService();
+
+export const sendWelcomeEmail = (toEmail: string, userName: string): Promise<EmailSendResult> =>
+  emailService.sendWelcomeEmail(toEmail, userName);

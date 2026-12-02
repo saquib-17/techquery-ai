@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/core/database/index.js";
@@ -388,5 +388,160 @@ describe("OAuth 2.0 & 6-Digit OTP Auth Flows (Phase V3.1)", () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+
+  it("11. sends welcome email once upon initial OTP verification, skips on password reset & re-verification, and stays non-blocking on error", async () => {
+    const welcomeSpy = vi.fn().mockRejectedValueOnce(new Error("Simulated Resend downtime")).mockResolvedValue({
+      delivered: true,
+      provider: "console" as const,
+    });
+
+    const mockMailService = {
+      isDeliveryAvailable: () => true,
+      sendVerificationEmail: async () => ({ delivered: true, provider: "console" as const }),
+      sendOtpEmail: async () => ({ delivered: true, provider: "console" as const }),
+      sendWelcomeEmail: welcomeSpy,
+    };
+
+    const { AuthService } = await import("../../src/modules/auth/auth.service.js");
+    const { AuthController } = await import("../../src/modules/auth/auth.controller.js");
+    const { authRepository } = await import("../../src/modules/auth/auth.repository.js");
+    const { Router } = await import("express");
+
+    const customAuthService = new AuthService(authRepository, mockMailService);
+    const customAuthController = new AuthController(customAuthService);
+
+    const customRouter = Router();
+    customRouter.post("/api/v1/welcome-test/register", customAuthController.register);
+    customRouter.post("/api/v1/welcome-test/verify-otp", customAuthController.verifyOtp);
+    customRouter.post("/api/v1/welcome-test/forgot-password", customAuthController.forgotPassword);
+    customRouter.post("/api/v1/welcome-test/reset-password", customAuthController.resetPassword);
+    const testApp = createApp(customRouter);
+
+    // 1. Register (unverified -> should NOT send welcome email yet)
+    await request(testApp)
+      .post("/api/v1/welcome-test/register")
+      .send({
+        name: "Welcome Candidate",
+        email: "welcome.manual@example.com",
+        password: "StrongPassword123!",
+      });
+    expect(welcomeSpy).not.toHaveBeenCalled();
+
+    // 2. Verify OTP (transitions isVerified: false -> true -> sends welcome email once, even if promise rejects!)
+    const otp1 = "111222";
+    await prisma.otpCode.create({
+      data: {
+        email: "welcome.manual@example.com",
+        codeHash: createHash("sha256").update(otp1).digest("hex"),
+        purpose: "EMAIL_VERIFY",
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+
+    const verifyRes = await request(testApp)
+      .post("/api/v1/welcome-test/verify-otp")
+      .send({ email: "welcome.manual@example.com", otp: otp1 });
+
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.data.user.isVerified).toBe(true);
+    expect(welcomeSpy).toHaveBeenCalledTimes(1);
+    expect(welcomeSpy).toHaveBeenCalledWith("welcome.manual@example.com", "Welcome Candidate");
+
+    // 3. Re-verifying an already verified user must NOT resend welcome email
+    const otp2 = "333444";
+    await prisma.otpCode.create({
+      data: {
+        email: "welcome.manual@example.com",
+        codeHash: createHash("sha256").update(otp2).digest("hex"),
+        purpose: "EMAIL_VERIFY",
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+    const reVerifyRes = await request(testApp)
+      .post("/api/v1/welcome-test/verify-otp")
+      .send({ email: "welcome.manual@example.com", otp: otp2 });
+    expect(reVerifyRes.status).toBe(200);
+    expect(welcomeSpy).toHaveBeenCalledTimes(1);
+
+    // 4. Forgot password + reset password must NOT send welcome email
+    await request(testApp)
+      .post("/api/v1/welcome-test/forgot-password")
+      .send({ email: "welcome.manual@example.com" });
+    const resetOtp = "555666";
+    await prisma.otpCode.create({
+      data: {
+        email: "welcome.manual@example.com",
+        codeHash: createHash("sha256").update(resetOtp).digest("hex"),
+        purpose: "PASSWORD_RESET",
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+    });
+    const resetRes = await request(testApp)
+      .post("/api/v1/welcome-test/reset-password")
+      .send({
+        email: "welcome.manual@example.com",
+        otp: resetOtp,
+        newPassword: "NewStrongPassword123!",
+      });
+    expect(resetRes.status).toBe(200);
+    expect(welcomeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("12. sends welcome email once on brand-new Google OAuth signup and does not resend on returning login", async () => {
+    const welcomeSpy = vi.fn().mockResolvedValue({ delivered: true, provider: "console" as const });
+    const mockMailService = {
+      isDeliveryAvailable: () => true,
+      sendVerificationEmail: async () => ({ delivered: true, provider: "console" as const }),
+      sendOtpEmail: async () => ({ delivered: true, provider: "console" as const }),
+      sendWelcomeEmail: welcomeSpy,
+    };
+
+    const { AuthService } = await import("../../src/modules/auth/auth.service.js");
+    const { AuthController } = await import("../../src/modules/auth/auth.controller.js");
+    const { authRepository } = await import("../../src/modules/auth/auth.repository.js");
+    const { Router } = await import("express");
+
+    const customAuthService = new AuthService(authRepository, mockMailService);
+    const customAuthController = new AuthController(customAuthService);
+
+    const customRouter = Router();
+    customRouter.post("/api/v1/welcome-google/google", customAuthController.google);
+    const testApp = createApp(customRouter);
+
+    // 1. Brand-new Google signup -> sends welcome email once
+    const firstRes = await request(testApp)
+      .post("/api/v1/welcome-google/google")
+      .send({ access_token: "mock-google-access-token-brandnewgoogle@example.com" });
+
+    expect(firstRes.status).toBe(200);
+    expect(firstRes.body.data.user.isVerified).toBe(true);
+    expect(welcomeSpy).toHaveBeenCalledTimes(1);
+    expect(welcomeSpy).toHaveBeenCalledWith("brandnewgoogle@example.com", "Google Test User");
+
+    // 2. Returning Google login -> must NOT send welcome email again
+    const secondRes = await request(testApp)
+      .post("/api/v1/welcome-google/google")
+      .send({ access_token: "mock-google-access-token-brandnewgoogle@example.com" });
+
+    expect(secondRes.status).toBe(200);
+    expect(welcomeSpy).toHaveBeenCalledTimes(1);
+
+    // 3. Existing local user linking Google -> must NOT send welcome email
+    const passwordHash = await PasswordService.hashPassword("Password123!");
+    await prisma.user.create({
+      data: {
+        name: "Existing Local",
+        email: "existinglocal@example.com",
+        passwordHash,
+        authProvider: "LOCAL",
+        isVerified: true,
+      },
+    });
+    const linkRes = await request(testApp)
+      .post("/api/v1/welcome-google/google")
+      .send({ access_token: "mock-google-access-token-existinglocal@example.com" });
+    expect(linkRes.status).toBe(200);
+    expect(welcomeSpy).toHaveBeenCalledTimes(1);
   });
 });

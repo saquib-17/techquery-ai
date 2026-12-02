@@ -196,10 +196,15 @@ export class AuthService {
     }
 
     // Atomically mark token used and update user isVerified
+    const wasAlreadyVerified = tokenRecord.user.isVerified;
     const updatedUser = await this.repository.markUserVerified(tokenRecord.id, tokenRecord.user.id);
     if (!updatedUser) {
       // Another concurrent request consumed the token between find and update
       throw new BadRequestError("This verification token has already been used");
+    }
+
+    if (!wasAlreadyVerified) {
+      this.triggerWelcomeEmail(updatedUser.email, updatedUser.name);
     }
 
     return {
@@ -534,14 +539,18 @@ export class AuthService {
       throw new BadRequestError(`Invalid verification code. ${remaining} attempts remaining.`);
     }
 
-    // 4. Mark OTP consumed and mark user verified
+    // 4. Mark OTP consumed and mark user verified (only send welcome email on false -> true transition)
     await this.repository.markOtpUsed(otpRecord.id);
-    const user = await this.repository.markUserEmailVerifiedByEmail(email);
-    if (!user) {
+    const verifiedResult = await this.repository.markUserEmailVerifiedTransition(email);
+    if (!verifiedResult) {
       throw new BadRequestError("User account not found");
     }
 
-    return this.issueSessionTokens(user);
+    if (verifiedResult.newlyVerified) {
+      this.triggerWelcomeEmail(verifiedResult.user.email, verifiedResult.user.name);
+    }
+
+    return this.issueSessionTokens(verifiedResult.user);
   }
 
   /**
@@ -712,6 +721,8 @@ export class AuthService {
       : await this.verifyGoogleCredential(input.credential!);
 
     let user = await this.repository.findByGoogleId(payload.sub);
+    let isBrandNewGoogleSignup = false;
+
     if (!user) {
       user = await this.repository.findByEmail(payload.email);
       if (user) {
@@ -722,10 +733,25 @@ export class AuthService {
           name: payload.name,
           googleId: payload.sub,
         });
+        isBrandNewGoogleSignup = true;
       }
     }
 
+    if (isBrandNewGoogleSignup) {
+      this.triggerWelcomeEmail(user.email, user.name);
+    }
+
     return this.issueSessionTokens(user);
+  }
+
+  /**
+   * Fires a one-time welcome email without blocking or failing the auth response.
+   */
+  private triggerWelcomeEmail(email: string, name: string): void {
+    if (!this.mailService.sendWelcomeEmail) return;
+    this.mailService.sendWelcomeEmail(email, name).catch((err) => {
+      console.error("[authService] Failed to send welcome email (non-blocking):", err);
+    });
   }
 
   /**

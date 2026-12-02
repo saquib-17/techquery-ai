@@ -274,4 +274,48 @@ describe("EmailService Unit Tests (V3.1.1 Audit: Dual SMTP + Resend + Loud Error
     process.env.RESEND_API_KEY = "re_live_123";
     expect(service.isDeliveryAvailable()).toBe(true);
   });
+
+  it("9. sendWelcomeEmail delivers minimalist HTML via Resend HTTPS API and escapes userName", async () => {
+    process.env.RESEND_API_KEY = "re_welcome_key";
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ id: "welcome-msg-1" }),
+    });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    const service = new EmailService();
+    const result = await service.sendWelcomeEmail("newuser@example.com", "Alex <Dev>");
+
+    expect(result).toEqual({
+      delivered: true,
+      provider: "resend",
+      messageId: "welcome-msg-1",
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(body.to).toEqual(["newuser@example.com"]);
+    expect(body.subject).toBe("Welcome to TechQuery AI — Registration Successful");
+    expect(body.html).toContain("Welcome to TechQuery AI, Alex &lt;Dev&gt;!");
+    expect(body.html).toContain("Your registration is confirmed");
+  });
+
+  it("10. sendWelcomeEmail works via Nodemailer SMTP when configured and falls back to console when unset", async () => {
+    const service = new EmailService();
+
+    // Console fallback
+    const consoleRes = await service.sendWelcomeEmail("console@example.com", "Console User");
+    expect(consoleRes).toEqual({ delivered: true, provider: "console" });
+
+    // Nodemailer SMTP
+    process.env.SMTP_USER = "sender@gmail.com";
+    process.env.SMTP_PASS = "abcd efgh ijkl mnop";
+    const smtpRes = await service.sendWelcomeEmail("smtp@example.com", "SMTP User");
+    expect(smtpRes).toEqual({
+      delivered: true,
+      provider: "smtp",
+      messageId: "<mock-msg-id@smtp.gmail.com>",
+    });
+  });
 });

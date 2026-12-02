@@ -314,6 +314,29 @@ export class AuthRepository {
   }
 
   /**
+   * Marks a user's email as verified by their email address, reporting whether this call
+   * transitioned `isVerified` from false to true.
+   */
+  public async markUserEmailVerifiedTransition(
+    email: string
+  ): Promise<{ user: User; newlyVerified: boolean } | null> {
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.user.findUnique({ where: { email } });
+      if (!existing) {
+        return null;
+      }
+      if (existing.isVerified) {
+        return { user: existing, newlyVerified: false };
+      }
+      const updated = await tx.user.update({
+        where: { id: existing.id },
+        data: { isVerified: true },
+      });
+      return { user: updated, newlyVerified: true };
+    });
+  }
+
+  /**
    * Marks a user's email as verified by their email address.
    */
   public async markUserEmailVerifiedByEmail(email: string): Promise<User | null> {
