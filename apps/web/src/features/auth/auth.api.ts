@@ -67,9 +67,9 @@ export interface ResetPasswordPayload {
   newPassword: string;
 }
 
-export interface GoogleAuthPayload {
-  credential: string;
-}
+export type GoogleAuthPayload =
+  | { access_token: string; credential?: never }
+  | { credential: string; access_token?: never };
 
 interface ApiEnvelope<T> {
   success: boolean;

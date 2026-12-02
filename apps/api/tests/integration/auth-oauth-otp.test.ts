@@ -332,4 +332,61 @@ describe("OAuth 2.0 & 6-Digit OTP Auth Flows (Phase V3.1)", () => {
     const userInDb = await prisma.user.findUnique({ where: { email: "otpfail@example.com" } });
     expect(userInDb).toBeNull();
   });
+
+  it("10. google oauth verifies access_token against Google userinfo endpoint, creates verified user, and rejects unverified emails", async () => {
+    const originalFetch = globalThis.fetch;
+
+    try {
+      // A. Valid verified Google access_token
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        expect(String(input)).toBe("https://www.googleapis.com/oauth2/v3/userinfo");
+        expect((init?.headers as Record<string, string>)?.Authorization).toBe("Bearer ya29.valid_popup_token");
+        return new Response(
+          JSON.stringify({
+            sub: "google-sub-userinfo-101",
+            email: "PopupUser@Example.com",
+            email_verified: true,
+            name: "Popup Candidate",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }) as typeof fetch;
+
+      const okRes = await request(app)
+        .post("/api/v1/auth/google")
+        .send({ access_token: "ya29.valid_popup_token" });
+
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.success).toBe(true);
+      expect(okRes.body.data.user.email).toBe("popupuser@example.com");
+      expect(okRes.body.data.user.isVerified).toBe(true);
+      expect(okRes.body.data.accessToken).toBeDefined();
+
+      const cookies = okRes.headers["set-cookie"];
+      const cookieHeader = Array.isArray(cookies) ? cookies.join(";") : cookies;
+      expect(cookieHeader).toContain("refreshToken=");
+      expect(cookieHeader).toContain("HttpOnly");
+
+      // B. Unverified email in Google userinfo payload must be rejected with 401
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            sub: "google-sub-unverified-202",
+            email: "unverified@example.com",
+            email_verified: false,
+            name: "Unverified Google User",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )) as typeof fetch;
+
+      const unverifiedRes = await request(app)
+        .post("/api/v1/auth/google")
+        .send({ access_token: "ya29.unverified_token" });
+
+      expect(unverifiedRes.status).toBe(401);
+      expect(unverifiedRes.body.success).toBe(false);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });

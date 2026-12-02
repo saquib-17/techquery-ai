@@ -12,13 +12,13 @@ export const REFRESH_COOKIE_NAME = "refreshToken";
  * - maxAge: in milliseconds based on REFRESH_TOKEN_EXPIRES_DAYS
  */
 export const getRefreshTokenCookieOptions = (): CookieOptions => {
-  const isProd = config.NODE_ENV === "production";
+  const isProd = (process.env.NODE_ENV || config.NODE_ENV) === "production";
   const maxAgeMs = config.REFRESH_TOKEN_EXPIRES_DAYS * 24 * 60 * 60 * 1000;
 
   return {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? "strict" : "lax",
+    sameSite: isProd ? "none" : "lax",
     path: "/api/v1/auth",
     maxAge: maxAgeMs,
   };
@@ -29,12 +29,12 @@ export const getRefreshTokenCookieOptions = (): CookieOptions => {
  * Must match the path, secure, and sameSite properties used when setting it.
  */
 export const getClearRefreshTokenCookieOptions = (): CookieOptions => {
-  const isProd = config.NODE_ENV === "production";
+  const isProd = (process.env.NODE_ENV || config.NODE_ENV) === "production";
 
   return {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? "strict" : "lax",
+    sameSite: isProd ? "none" : "lax",
     path: "/api/v1/auth",
   };
 };

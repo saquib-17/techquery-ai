@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/toast";
@@ -31,6 +31,11 @@ describe("V3.1 Production Authentication Upgrade (Google OAuth, 6-Digit OTP, For
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(authApi.refreshApi).mockRejectedValue(new Error("No session"));
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete (window as any).google;
   });
 
   it("1. LoginPage renders 'Continue with Google' button and 'Forgot password?' link", async () => {
@@ -184,6 +189,76 @@ describe("V3.1 Production Authentication Upgrade (Google OAuth, 6-Digit OTP, For
       expect(authApi.verifyOtpApi).toHaveBeenCalledWith({
         email: "verified@example.com",
         otp: "654321",
+      });
+      expect(screen.getByText("Candidate Dashboard Page")).toBeInTheDocument();
+    });
+  });
+
+  it("5. Continue with Google opens OAuth2 popup via initTokenClient (no One Tap prompt) and handles popup close cleanly", async () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "test-oauth-client.apps.googleusercontent.com");
+
+    let capturedConfig: any = null;
+    const requestAccessToken = vi.fn();
+    const promptSpy = vi.fn();
+
+    (window as any).google = {
+      accounts: {
+        id: { prompt: promptSpy },
+        oauth2: {
+          initTokenClient: vi.fn((cfg: any) => {
+            capturedConfig = cfg;
+            return { requestAccessToken };
+          }),
+        },
+      },
+    };
+
+    vi.mocked(authApi.googleAuthApi).mockResolvedValue({
+      user: {
+        id: "google-user-1",
+        name: "Popup User",
+        email: "popup@example.com",
+        role: "CANDIDATE",
+        tier: "FREE",
+        isVerified: true,
+      },
+      accessToken: "jwt.access.token",
+    });
+
+    render(
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={["/login"]}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/dashboard" element={<div>Candidate Dashboard Page</div>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
+    );
+
+    const googleBtn = await screen.findByRole("button", { name: /continue with google/i });
+    fireEvent.click(googleBtn);
+
+    expect(promptSpy).not.toHaveBeenCalled();
+    expect(requestAccessToken).toHaveBeenCalledWith({ prompt: "select_account" });
+    expect(capturedConfig).toBeTruthy();
+
+    // Simulate user closing popup manually
+    capturedConfig.error_callback({ type: "popup_closed" });
+    await waitFor(() => {
+      expect(screen.getByText(/google sign-in cancelled/i)).toBeInTheDocument();
+      expect(googleBtn).toBeEnabled();
+    });
+
+    // Click again and simulate OAuth2 popup returning access_token
+    fireEvent.click(googleBtn);
+    await capturedConfig.callback({ access_token: "ya29.popup_access_token" });
+
+    await waitFor(() => {
+      expect(authApi.googleAuthApi).toHaveBeenCalledWith({
+        access_token: "ya29.popup_access_token",
       });
       expect(screen.getByText("Candidate Dashboard Page")).toBeInTheDocument();
     });

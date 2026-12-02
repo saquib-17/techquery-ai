@@ -151,13 +151,24 @@ export const resetPasswordSchema = z.object({
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 /**
- * Google OAuth 2.0 credential schema
+ * Google OAuth 2.0 schema (accepts OAuth2 popup access_token or GIS ID token credential)
  */
-export const googleAuthSchema = z.object({
-  credential: z
-    .string()
-    .trim()
-    .min(1, "Google credential token is required"),
-}).strict();
+export const googleAuthSchema = z
+  .object({
+    access_token: z
+      .string()
+      .trim()
+      .min(1, "Google access token must not be empty")
+      .optional(),
+    credential: z
+      .string()
+      .trim()
+      .min(1, "Google credential token must not be empty")
+      .optional(),
+  })
+  .strict()
+  .refine((data) => Boolean(data.access_token || data.credential), {
+    message: "Either access_token or credential is required",
+  });
 
 export type GoogleAuthInput = z.infer<typeof googleAuthSchema>;

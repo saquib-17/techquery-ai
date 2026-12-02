@@ -34,7 +34,7 @@ export interface AuthContextValue {
   resendOtp: (email: string) => Promise<MessageResponse>;
   forgotPassword: (email: string) => Promise<MessageResponse>;
   resetPassword: (email: string, otp: string, newPassword: string) => Promise<MessageResponse>;
-  googleAuth: (credential: string) => Promise<AuthUser>;
+  googleAuth: (input: string | { access_token: string } | { credential: string }) => Promise<AuthUser>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
 }
@@ -233,8 +233,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const googleAuth = React.useCallback(
-    async (credential: string): Promise<AuthUser> => {
-      const data = await googleAuthApi({ credential });
+    async (input: string | { access_token: string } | { credential: string }): Promise<AuthUser> => {
+      const payload = typeof input === "string" ? { credential: input } : input;
+      const data = await googleAuthApi(payload);
       applyAccessToken(data.accessToken);
       setUser(data.user);
       return data.user;

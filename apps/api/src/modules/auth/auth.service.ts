@@ -703,10 +703,13 @@ export class AuthService {
   }
 
   /**
-   * Verifies Google OAuth credential and logs in or registers user.
+   * Verifies Google OAuth access_token (preferred popup flow) or ID token credential
+   * and logs in or registers the verified user.
    */
   public async googleAuth(input: GoogleAuthInput): Promise<LoginResult> {
-    const payload = await this.verifyGoogleCredential(input.credential);
+    const payload = input.access_token
+      ? await this.verifyGoogleAccessToken(input.access_token)
+      : await this.verifyGoogleCredential(input.credential!);
 
     let user = await this.repository.findByGoogleId(payload.sub);
     if (!user) {
@@ -723,6 +726,70 @@ export class AuthService {
     }
 
     return this.issueSessionTokens(user);
+  }
+
+  /**
+   * Verifies a Google OAuth 2.0 access_token via Google's userinfo endpoint.
+   */
+  private async verifyGoogleAccessToken(
+    accessToken: string
+  ): Promise<{ sub: string; email: string; name: string }> {
+    // Deterministic test / dev bypass
+    if (
+      config.NODE_ENV !== "production" &&
+      (accessToken.startsWith("mock-google-access-token-") ||
+        accessToken.startsWith("test-google-access-token-"))
+    ) {
+      const email = accessToken.replace(/^(mock|test)-google-access-token-/, "");
+      return {
+        sub: `google-sub-${email}`,
+        email: email.toLowerCase(),
+        name: "Google Test User",
+      };
+    }
+
+    let response: Response;
+    try {
+      response = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+    } catch (err: any) {
+      logger.error({ err }, "Failed to reach Google userinfo endpoint");
+      throw new ServiceUnavailableError("Unable to verify Google account right now. Please try again.");
+    }
+
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => "");
+      logger.warn(
+        { status: response.status, errorBody },
+        "Google userinfo endpoint rejected access token"
+      );
+      throw new UnauthorizedError("Invalid or expired Google access token");
+    }
+
+    const profile = (await response.json()) as {
+      sub?: string;
+      email?: string;
+      email_verified?: boolean;
+      name?: string;
+    };
+
+    if (!profile.sub || !profile.email) {
+      throw new UnauthorizedError("Invalid Google profile payload");
+    }
+
+    if (profile.email_verified !== true) {
+      throw new UnauthorizedError("Google account email is not verified");
+    }
+
+    return {
+      sub: profile.sub,
+      email: profile.email.toLowerCase(),
+      name: profile.name || "Google User",
+    };
   }
 
   /**
