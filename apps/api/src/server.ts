@@ -62,19 +62,20 @@ export const startServer = async (): Promise<Server> => {
     // 2. Initialize Express application
     const app = createApp();
 
-    // 3. Start listening on configured port
+    // 3. Start listening on configured port and 0.0.0.0 (required for container platforms like Render)
     return await new Promise<Server>((resolve) => {
-      const runningServer = app.listen(config.PORT, () => {
+      const runningServer = app.listen(config.PORT, "0.0.0.0", () => {
         server = runningServer;
         logger.info(
           {
             service: APP_NAME,
             version: API_VERSION,
+            host: "0.0.0.0",
             port: config.PORT,
             mode: config.APP_MODE,
             env: config.NODE_ENV,
           },
-          `HTTP server is listening on port ${config.PORT}`
+          `HTTP server is listening on 0.0.0.0:${config.PORT}`
         );
         resolve(runningServer);
       });

@@ -9,6 +9,9 @@
   ],
   "scripts": {
     "dev:api": "npm run dev --workspace=@techquery/api",
+    "start": "npm run start --workspace=@techquery/api",
+    "render:build": "npm run build --workspace=@techquery/shared && npx prisma generate --schema=apps/api/prisma/schema.prisma && npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma && npm run build --workspace=@techquery/api",
+    "render:start": "npm run start --workspace=@techquery/api",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "clean": "npm run clean --workspaces --if-present",

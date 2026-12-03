@@ -1,8 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
-import { api, setAccessToken, getAccessToken } from "@/lib/api";
+import { api, setAccessToken, getAccessToken, resolveApiBaseUrl } from "@/lib/api";
 
-describe("Axios Single-Flight Refresh Interceptor (Phase F2)", () => {
+describe("API Base URL & Axios Single-Flight Refresh Interceptor (Phase F2 / V3.2)", () => {
+  it("resolves relative /api/v1 for local dev and normalizes VITE_API_URL for Vercel production", () => {
+    expect(resolveApiBaseUrl(undefined)).toBe("/api/v1");
+    expect(resolveApiBaseUrl("")).toBe("/api/v1");
+    expect(resolveApiBaseUrl("   ")).toBe("/api/v1");
+    expect(resolveApiBaseUrl("https://techquery-api.onrender.com")).toBe(
+      "https://techquery-api.onrender.com/api/v1"
+    );
+    expect(resolveApiBaseUrl("https://techquery-api.onrender.com/")).toBe(
+      "https://techquery-api.onrender.com/api/v1"
+    );
+    expect(resolveApiBaseUrl("https://techquery-api.onrender.com/api/v1/")).toBe(
+      "https://techquery-api.onrender.com/api/v1"
+    );
+  });
   beforeEach(() => {
     setAccessToken("expired-access-token");
   });

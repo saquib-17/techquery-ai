@@ -32,6 +32,7 @@ export const envSchema = z
       .string()
       .url("FRONTEND_URL must be a valid URL")
       .default("http://localhost:5173"),
+    CORS_ORIGINS: z.string().optional(),
     DATABASE_URL: z
       .string()
       .min(1, "DATABASE_URL is required")

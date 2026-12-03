@@ -32,6 +32,9 @@ import { aiTutorRoutes } from "./modules/ai-tutor/aiTutor.routes.js";
 export const createApp = (customRouter?: Router): Application => {
   const app: Application = express();
 
+  // Trust reverse proxy headers (Render / Cloudflare / Vercel) for HTTPS cookies & client IP
+  app.set("trust proxy", 1);
+
   // 1. Helmet Security Headers (allow Google Sign-In popup/FedCM opener messaging)
   app.use(
     helmet({
@@ -39,7 +42,16 @@ export const createApp = (customRouter?: Router): Application => {
     })
   );
 
-  // 2. Strict CORS Configuration (validated FRONTEND_URL only, no wildcards)
+  // 2. Strict CORS Configuration (validated FRONTEND_URL + optional CORS_ORIGINS, no wildcards)
+  const allowedOrigins = new Set<string>(
+    [
+      config.FRONTEND_URL,
+      ...(config.CORS_ORIGINS ? config.CORS_ORIGINS.split(",") : []),
+    ]
+      .map((o) => o.trim().replace(/\/+$/, ""))
+      .filter(Boolean)
+  );
+
   const corsOptions: CorsOptions = {
     origin: (origin, callback) => {
       // Allow requests with no origin (e.g. mobile apps, curl, same-origin, server-side pings)
@@ -47,7 +59,8 @@ export const createApp = (customRouter?: Router): Application => {
         return callback(null, true);
       }
 
-      if (origin === config.FRONTEND_URL) {
+      const normalizedOrigin = origin.trim().replace(/\/+$/, "");
+      if (allowedOrigins.has(normalizedOrigin)) {
         return callback(null, true);
       }
 

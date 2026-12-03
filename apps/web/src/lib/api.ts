@@ -97,8 +97,16 @@ export function normalizeApiError(error: unknown): ApiClientError {
   return new ApiClientError("An unexpected error occurred", 500, "UNKNOWN_ERROR");
 }
 
+export function resolveApiBaseUrl(rawUrl?: string): string {
+  const trimmed = rawUrl?.trim().replace(/\/+$/, "");
+  if (!trimmed) {
+    return "/api/v1";
+  }
+  return trimmed.endsWith("/api/v1") ? trimmed : `${trimmed}/api/v1`;
+}
+
 export const api: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api/v1",
+  baseURL: resolveApiBaseUrl(import.meta.env.VITE_API_URL),
   timeout: 15000,
   withCredentials: true,
 });
