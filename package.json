@@ -36,12 +36,10 @@
   ],
   "author": "TechQuery AI Team",
   "license": "UNLICENSED",
-  "devDependencies": {
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
     "@types/node": "^26.6.6",
     "prisma": "^6.19.3",
     "typescript": "^7.0.2"
-  },
-  "dependencies": {
-    "@prisma/client": "^6.19.3"
   }
 }

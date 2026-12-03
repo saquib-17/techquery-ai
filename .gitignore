@@ -52,9 +52,9 @@ Thumbs.db
 *.sw?
 
 # Storage uploads (Local mode)
-storage/
-apps/api/storage/
-uploads/
-apps/api/uploads/
-temp-test-storage/
-apps/api/temp-test-storage/
+/storage/
+/apps/api/storage/
+/uploads/
+/apps/api/uploads/
+/temp-test-storage/
+/apps/api/temp-test-storage/
